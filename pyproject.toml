@@ -1,0 +1,30 @@
+[project]
+name = "deskgym"
+version = "0.1.0"
+description = "RL environment where LLM agents solve customer-support tickets in a simulated e-commerce back office."
+requires-python = ">=3.12,<3.13"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+# E/W/F: pycodestyle + pyflakes basics. I: import order. B: common bug patterns.
+# UP: modern syntax for 3.12. SIM: simplifications.
+# DTZ: bans naive datetimes, so every timestamp carries the +05:30 offset like SIM_NOW.
+select = ["E", "W", "F", "I", "B", "UP", "SIM", "DTZ"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
