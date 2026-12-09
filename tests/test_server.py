@@ -45,6 +45,9 @@ def test_full_episode_through_the_client(env) -> None:
     assert result["ended_by"] == "finish"
     assert result["steps"] == 3  # the finish call counts as a step
     assert [c["table"] for c in result["changes"]] == ["ticket_messages"]
+    # TASK expects ticket 9001 to be updated; a reply alone meets 0 of 1 checks.
+    assert (result["score"], result["passed"]) == (0.0, False)
+    assert "no update on tickets" in result["checks"][0]["detail"]
 
     trajectory = env.trajectory()
     assert [s["tool"] for s in trajectory["steps"]] == ["get_ticket", "send_reply", "finish"]

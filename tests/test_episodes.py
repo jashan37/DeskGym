@@ -76,6 +76,7 @@ def test_finish_diffs_checks_rules_and_drops_database(manager) -> None:
     assert result["ended_by"] == "finish"
     assert [(c["table"], c["op"]) for c in result["changes"]] == [("refunds", "insert")]
     assert [v["rule"] for v in result["violations"]] == ["P1"]  # 37 days after delivery
+    assert result["score"] == 0.0 and result["passed"] is False  # a P1 breach zeroes it
     assert episode.db_name not in admin.list_databases("ep_")
     assert manager.finish(episode.id) is result  # idempotent
 

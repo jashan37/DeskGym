@@ -24,6 +24,7 @@ from deskgym.db import admin
 from deskgym.env.policy import check_soft_rules
 from deskgym.env.tools import call_tool
 from deskgym.grading.diff import Snapshot, diff, take_snapshot
+from deskgym.grading.grader import grade
 from deskgym.tasks import Task
 
 CLONE_ATTEMPTS = 3
@@ -200,11 +201,7 @@ class EpisodeManager:
             "task_id": episode.task.id,
             "ended_by": ended_by,
             "steps": episode.steps,
-            # The grader (score, passed, per-check results) is added in Phase 4.
-            "score": None,
-            "passed": None,
-            "checks": [],
-            "violations": [v.to_dict() for v in violations],
+            **grade(episode.task, changes, violations),
             "changes": [c.to_dict() for c in changes],
         }
 
