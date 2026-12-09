@@ -1,0 +1,65 @@
+# DeskGym
+
+An RL environment in which LLM agents solve customer-support tickets in a simulated
+e-commerce back office. Each episode runs against its own copy of a Postgres database.
+Graders score the agent by inspecting the final database state, not the chat transcript.
+
+> **Status:** Phase 0 (project setup). Data generation, tools, tasks and evaluation
+> come in later phases. No results have been produced yet.
+
+## Requirements
+
+- Python 3.12 and [uv](https://docs.astral.sh/uv/)
+- Docker with Compose v2
+
+## Commands
+
+| Task | Command |
+| --- | --- |
+| Install dependencies into `.venv` | `uv sync` |
+| Start Postgres 16 (localhost:5433) and wait until healthy | `docker compose up -d --wait` |
+| Run the tests (Postgres must be up) | `uv run pytest` |
+| Lint and check formatting | `uv run ruff check . && uv run ruff format --check .` |
+| Auto-format | `uv run ruff format .` |
+| Stop Postgres, keep its data | `docker compose down` |
+| Stop Postgres and delete its data volume | `docker compose down -v` |
+
+## Configuration
+
+Settings live in [`deskgym/config.py`](deskgym/config.py). Database settings use the
+standard libpq variables (`PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`), and the defaults
+match `docker-compose.yml`. Postgres listens on host port **5433**, not 5432, so it
+does not clash with a Postgres already installed on the machine.
+
+To override anything, copy `.env.example` to `.env`. Docker Compose reads `.env` on its
+own; the Python code reads only the environment, so export the file first:
+
+```bash
+set -a; source .env; set +a
+```
+
+`.env` is git-ignored. API keys must never be committed.
+
+## Determinism
+
+- All data, rules and graders use a fixed clock,
+  `SIM_NOW = 2026-11-30T12:00:00+05:30`, and a default seed of `42`.
+- `tests/test_no_wall_clock.py` fails if simulation code reads the real clock
+  (for example `datetime.now()` in Python or `now()` in SQL).
+
+## Repository layout
+
+```
+deskgym/
+  config.py      # SIM_NOW, seed, DB settings, limits
+  db/            # schema
+  datagen/       # seeded synthetic data + validator
+  env/           # tools, business rules, episodes, HTTP server/client
+  grading/       # state diff + task grader
+  tasks/         # easy / medium / hard task specs (YAML)
+  agents/        # LLM agent, baselines, oracle
+  eval/          # runner, metrics, failure analysis, report
+scripts/         # benchmarks
+tests/
+reports/         # every number in this README comes from a file here
+```
