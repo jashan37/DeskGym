@@ -1,0 +1,54 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+
+    services:
+      # Same major version as docker-compose.yml, so local and CI behave alike.
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: deskgym
+          POSTGRES_PASSWORD: deskgym
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U deskgym -d postgres"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
+
+    env:
+      # Throwaway credentials for the CI-only service container above.
+      PGHOST: localhost
+      PGPORT: "5432"
+      PGUSER: deskgym
+      PGPASSWORD: deskgym
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10
+        with:
+          version: "0.12.19"
+          python-version: "3.12"
+          enable-cache: true
+
+      # --locked fails if uv.lock is out of date instead of silently re-resolving.
+      - run: uv sync --locked
+
+      - name: ruff lint
+        run: uv run ruff check .
+
+      - name: ruff format
+        run: uv run ruff format --check .
+
+      - name: pytest
+        run: uv run pytest
