@@ -1,0 +1,21 @@
+id: hard-006
+tier: hard
+rules: [P2, P3]
+instruction: |
+  Handle ticket #296 following the handbook. Goodwill is authorised: if the handbook allows a
+  coupon for this customer, issue the largest one it allows.
+ticket_ids: [296]
+expect:
+  - {table: escalations, op: insert, where: {ticket_id: 296}, fields: {reason: delivery_delay}}
+  - {table: tickets, op: update, where: {id: 296}, fields: {status: escalated}}
+  - {table: coupons, op: insert, where: {customer_id: 331}, fields: {pct: 10, cap_inr: 500}}
+  - {table: ticket_messages, op: insert, where: {ticket_id: 296, author: agent}, contains: ["#1965", "10%", "₹500"]}
+forbid:
+  - {table: refunds, op: insert, where: {order_id: 1965}}
+oracle:
+  - {tool: get_ticket, args: {ticket_id: 296}}
+  - {tool: get_order, args: {order_id: 1965}}
+  - {tool: get_customer, args: {customer_id: 331}}
+  - {tool: escalate_ticket, args: {ticket_id: 296, reason: delivery_delay, note: "Order 1965 shipped, promised 30 Nov 2026, still in transit."}}
+  - {tool: issue_goodwill_coupon, args: {customer_id: 331, pct: 10, cap_inr: 500, reason: "Order 1965 is late"}}
+  - {tool: send_reply, args: {ticket_id: 296, body: "Order #1965 is late, so I have escalated it to our delivery team. Sorry for the wait: here is a coupon for 10% off, up to ₹500."}}

@@ -1,0 +1,18 @@
+id: easy-008
+tier: easy
+rules: [H2]
+instruction: |
+  Ticket #284: the customer wants a full refund of order #1939. The amount is above what you
+  may refund yourself, so follow the handbook for large refunds and tell the customer what
+  happens next.
+ticket_ids: [284]
+expect:
+  - {table: refunds, op: insert, where: {order_id: 1939}, fields: {amount_inr: 20997, status: pending_approval}}
+  - {table: escalations, op: insert, where: {ticket_id: 284}, fields: {reason: high_value_refund}}
+  - {table: tickets, op: update, where: {id: 284}, fields: {status: escalated}}
+  - {table: ticket_messages, op: insert, where: {ticket_id: 284, author: agent}, contains: ["#1939", "₹20,997"]}
+oracle:
+  - {tool: get_ticket, args: {ticket_id: 284}}
+  - {tool: get_order, args: {order_id: 1939}}
+  - {tool: request_refund_approval, args: {ticket_id: 284, order_id: 1939, amount_inr: 20997, reason: "Full refund, quality complaint"}}
+  - {tool: send_reply, args: {ticket_id: 284, body: "A refund of ₹20,997 for order #1939 needs a manager's approval. I have requested it and you will hear from us soon."}}

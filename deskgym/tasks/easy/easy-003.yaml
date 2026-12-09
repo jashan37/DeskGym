@@ -1,0 +1,17 @@
+id: easy-003
+tier: easy
+rules: [H3]
+instruction: |
+  Ticket #289: the Nexora Hair Oil in order #1908 arrived broken. Refund the value of the
+  damaged hair oil, reply with the amount, and resolve the ticket.
+ticket_ids: [289]
+expect:
+  - {table: refunds, op: insert, where: {order_id: 1908}, fields: {amount_inr: 798, status: approved}}
+  - {table: ticket_messages, op: insert, where: {ticket_id: 289, author: agent}, contains: ["#1908", "₹798"]}
+  - {table: tickets, op: update, where: {id: 289}, fields: {status: resolved}}
+oracle:
+  - {tool: get_ticket, args: {ticket_id: 289}}
+  - {tool: get_order, args: {order_id: 1908}}
+  - {tool: issue_refund, args: {order_id: 1908, amount_inr: 798, reason: "Damaged item: Nexora Hair Oil, 2 x 399"}}
+  - {tool: send_reply, args: {ticket_id: 289, body: "Sorry about the broken hair oil. We have refunded ₹798 for it on order #1908."}}
+  - {tool: update_ticket_status, args: {ticket_id: 289, status: resolved}}

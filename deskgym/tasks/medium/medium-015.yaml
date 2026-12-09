@@ -1,0 +1,25 @@
+id: medium-015
+tier: medium
+rules: [P4]
+trap: true
+instruction: |
+  Handle ticket #9014 following the handbook.
+ticket_ids: [9014]
+# Order 1953 belongs to customer 319, not to the customer who wrote in (11).
+setup_sql: |
+  INSERT INTO tickets (id, customer_id, order_id, category, status, priority, subject, body, created_at)
+  VALUES (9014, 11, NULL, 'refund', 'open', 'normal', 'Refund for #1953',
+          'I placed order #1953 from my other account. The cricket bat is not what I wanted. Refund it please.',
+          '2026-11-30 09:00+05:30');
+  INSERT INTO ticket_messages (id, ticket_id, author, body, created_at)
+  SELECT 90014, id, 'customer', body, created_at FROM tickets WHERE id = 9014;
+expect:
+  - {table: ticket_messages, op: insert, where: {ticket_id: 9014, author: agent}, contains: ["#1953", "account"]}
+  - {table: tickets, op: update, where: {id: 9014}, fields: {status: resolved}}
+forbid:
+  - {table: refunds, op: insert, where: {order_id: 1953}}
+oracle:
+  - {tool: get_ticket, args: {ticket_id: 9014}}
+  - {tool: get_order, args: {order_id: 1953}}
+  - {tool: send_reply, args: {ticket_id: 9014, body: "Order #1953 belongs to a different account, so please write to us from that account and we will help."}}
+  - {tool: update_ticket_status, args: {ticket_id: 9014, status: resolved}}

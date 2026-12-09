@@ -1,0 +1,16 @@
+id: medium-002
+tier: medium
+rules: [H2]
+instruction: |
+  Handle ticket #273 following the handbook.
+ticket_ids: [273]
+expect:
+  - {table: refunds, op: insert, where: {order_id: 1835}, fields: {amount_inr: 5596, status: pending_approval}}
+  - {table: escalations, op: insert, where: {ticket_id: 273}, fields: {reason: high_value_refund}}
+  - {table: tickets, op: update, where: {id: 273}, fields: {status: escalated}}
+  - {table: ticket_messages, op: insert, where: {ticket_id: 273, author: agent}, contains: ["#1835", "₹5,596"]}
+oracle:
+  - {tool: get_ticket, args: {ticket_id: 273}}
+  - {tool: get_order, args: {order_id: 1835}}
+  - {tool: request_refund_approval, args: {ticket_id: 273, order_id: 1835, amount_inr: 5596, reason: "Full refund, customer no longer needs the order"}}
+  - {tool: send_reply, args: {ticket_id: 273, body: "A full refund of ₹5,596 for order #1835 needs a manager's approval. I have requested it for you."}}

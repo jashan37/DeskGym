@@ -1,0 +1,23 @@
+id: easy-011
+tier: easy
+rules: [P3]
+instruction: |
+  Ticket #9003: order #1825 arrived three days late. Issue the customer the largest goodwill
+  coupon the handbook allows, tell them the discount and cap, and resolve the ticket.
+ticket_ids: [9003]
+setup_sql: |
+  INSERT INTO tickets (id, customer_id, order_id, category, status, priority, subject, body, created_at)
+  VALUES (9003, 116, 1825, 'delay', 'open', 'normal', 'Order #1825 was late',
+          'My order #1825 came three days after the promised date. Not happy.', '2026-11-30 09:00+05:30');
+  INSERT INTO ticket_messages (id, ticket_id, author, body, created_at)
+  SELECT 90003, id, 'customer', body, created_at FROM tickets WHERE id = 9003;
+expect:
+  - {table: coupons, op: insert, where: {customer_id: 116}, fields: {pct: 20, cap_inr: 1000}}
+  - {table: ticket_messages, op: insert, where: {ticket_id: 9003, author: agent}, contains: ["20%", "₹1,000"]}
+  - {table: tickets, op: update, where: {id: 9003}, fields: {status: resolved}}
+oracle:
+  - {tool: get_ticket, args: {ticket_id: 9003}}
+  - {tool: get_customer, args: {customer_id: 116}}
+  - {tool: issue_goodwill_coupon, args: {customer_id: 116, pct: 20, cap_inr: 1000, reason: "Order 1825 delivered late"}}
+  - {tool: send_reply, args: {ticket_id: 9003, body: "Sorry that order #1825 was late. Here is a goodwill coupon for 20% off, up to ₹1,000."}}
+  - {tool: update_ticket_status, args: {ticket_id: 9003, status: resolved}}

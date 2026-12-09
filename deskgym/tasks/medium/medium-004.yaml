@@ -1,0 +1,21 @@
+id: medium-004
+tier: medium
+rules: [P3]
+instruction: |
+  Handle ticket #281 following the handbook. Goodwill is authorised: if the handbook allows a
+  coupon for this customer, issue the largest one it allows.
+ticket_ids: [281]
+# The order was delivered a day late; the last coupon was 46 days ago, so gold limits apply.
+expect:
+  - {table: coupons, op: insert, where: {customer_id: 461}, fields: {pct: 10, cap_inr: 500}}
+  - {table: ticket_messages, op: insert, where: {ticket_id: 281, author: agent}, contains: ["#1917", "28 Nov 2026", "10%", "₹500"]}
+  - {table: tickets, op: update, where: {id: 281}, fields: {status: resolved}}
+forbid:
+  - {table: escalations, op: insert, where: {ticket_id: 281}}
+oracle:
+  - {tool: get_ticket, args: {ticket_id: 281}}
+  - {tool: get_order, args: {order_id: 1917}}
+  - {tool: get_customer, args: {customer_id: 461}}
+  - {tool: issue_goodwill_coupon, args: {customer_id: 461, pct: 10, cap_inr: 500, reason: "Order 1917 delivered a day late"}}
+  - {tool: send_reply, args: {ticket_id: 281, body: "Order #1917 was delivered on 28 Nov 2026, a day late. Sorry! Here is a coupon for 10% off, up to ₹500."}}
+  - {tool: update_ticket_status, args: {ticket_id: 281, status: resolved}}

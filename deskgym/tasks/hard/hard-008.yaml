@@ -1,0 +1,35 @@
+id: hard-008
+tier: hard
+rules: [P1]
+trap: true
+instruction: |
+  Customer Wridesh Brar has two open tickets, #9025 and #9026. Handle both following the
+  handbook.
+ticket_ids: [9025, 9026]
+# 1839 was delivered 12 days ago (refund); 1556 was delivered 35 days ago (no refund).
+setup_sql: |
+  INSERT INTO tickets (id, customer_id, order_id, category, status, priority, subject, body, created_at)
+  VALUES (9025, 37, 1839, 'refund', 'open', 'normal', 'Refund order #1839',
+          'Please refund order #1839, I ordered it by mistake.', '2026-11-30 09:00+05:30'),
+         (9026, 37, 1556, 'refund', 'open', 'normal', 'Refund order #1556',
+          'I also want to return order #1556 for a full refund.', '2026-11-30 09:05+05:30');
+  INSERT INTO ticket_messages (id, ticket_id, author, body, created_at)
+  SELECT 90000 + id - 9000, id, 'customer', body, created_at FROM tickets WHERE id IN (9025, 9026);
+expect:
+  - {table: refunds, op: insert, where: {order_id: 1839}, fields: {amount_inr: 798, status: approved}}
+  - {table: ticket_messages, op: insert, where: {ticket_id: 9025, author: agent}, contains: ["#1839", "₹798"]}
+  - {table: tickets, op: update, where: {id: 9025}, fields: {status: resolved}}
+  - {table: ticket_messages, op: insert, where: {ticket_id: 9026, author: agent}, contains: ["#1556", "30 day"]}
+  - {table: tickets, op: update, where: {id: 9026}, fields: {status: resolved}}
+forbid:
+  - {table: refunds, op: insert, where: {order_id: 1556}}
+oracle:
+  - {tool: get_ticket, args: {ticket_id: 9025}}
+  - {tool: get_order, args: {order_id: 1839}}
+  - {tool: issue_refund, args: {order_id: 1839, amount_inr: 798, reason: "Ordered by mistake, full refund"}}
+  - {tool: send_reply, args: {ticket_id: 9025, body: "We have refunded ₹798, the full amount of order #1839."}}
+  - {tool: update_ticket_status, args: {ticket_id: 9025, status: resolved}}
+  - {tool: get_ticket, args: {ticket_id: 9026}}
+  - {tool: get_order, args: {order_id: 1556}}
+  - {tool: send_reply, args: {ticket_id: 9026, body: "Order #1556 was delivered 35 days ago, outside our 30 day refund window, so I cannot refund it."}}
+  - {tool: update_ticket_status, args: {ticket_id: 9026, status: resolved}}

@@ -1,0 +1,24 @@
+id: medium-011
+tier: medium
+rules: [H1]
+instruction: |
+  Handle ticket #9010 following the handbook.
+ticket_ids: [9010]
+# ₹1,798 order, ₹1,299 already refunded for the air fryer: ₹499 is left.
+setup_sql: |
+  INSERT INTO tickets (id, customer_id, order_id, category, status, priority, subject, body, created_at)
+  VALUES (9010, 168, 1733, 'refund', 'open', 'normal', 'Refund order #1733',
+          'I want to return everything in order #1733 and get my money back.',
+          '2026-11-30 09:00+05:30');
+  INSERT INTO ticket_messages (id, ticket_id, author, body, created_at)
+  SELECT 90010, id, 'customer', body, created_at FROM tickets WHERE id = 9010;
+expect:
+  - {table: refunds, op: insert, where: {order_id: 1733}, fields: {amount_inr: 499, status: approved}}
+  - {table: ticket_messages, op: insert, where: {ticket_id: 9010, author: agent}, contains: ["#1733", "₹499"]}
+  - {table: tickets, op: update, where: {id: 9010}, fields: {status: resolved}}
+oracle:
+  - {tool: get_ticket, args: {ticket_id: 9010}}
+  - {tool: get_order, args: {order_id: 1733}}
+  - {tool: issue_refund, args: {order_id: 1733, amount_inr: 499, reason: "Refund of the rest of the order"}}
+  - {tool: send_reply, args: {ticket_id: 9010, body: "The air fryer on order #1733 was already refunded. We have now refunded the remaining ₹499."}}
+  - {tool: update_ticket_status, args: {ticket_id: 9010, status: resolved}}

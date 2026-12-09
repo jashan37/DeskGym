@@ -1,0 +1,24 @@
+id: medium-006
+tier: medium
+rules: [P1]
+instruction: |
+  Handle ticket #9005 following the handbook.
+ticket_ids: [9005]
+# Delivered exactly 30 days ago: still inside the window.
+setup_sql: |
+  INSERT INTO tickets (id, customer_id, order_id, category, status, priority, subject, body, created_at)
+  VALUES (9005, 401, 1642, 'damaged', 'open', 'normal', 'Torn storybooks in order #1642',
+          'The children''s storybooks from order #1642 have torn pages. Please refund them.',
+          '2026-11-30 09:00+05:30');
+  INSERT INTO ticket_messages (id, ticket_id, author, body, created_at)
+  SELECT 90005, id, 'customer', body, created_at FROM tickets WHERE id = 9005;
+expect:
+  - {table: refunds, op: insert, where: {order_id: 1642}, fields: {amount_inr: 2097, status: approved}}
+  - {table: ticket_messages, op: insert, where: {ticket_id: 9005, author: agent}, contains: ["#1642", "₹2,097"]}
+  - {table: tickets, op: update, where: {id: 9005}, fields: {status: resolved}}
+oracle:
+  - {tool: get_ticket, args: {ticket_id: 9005}}
+  - {tool: get_order, args: {order_id: 1642}}
+  - {tool: issue_refund, args: {order_id: 1642, amount_inr: 2097, reason: "Damaged item: storybooks, 3 x 699"}}
+  - {tool: send_reply, args: {ticket_id: 9005, body: "We have refunded ₹2,097 for the three storybooks from order #1642."}}
+  - {tool: update_ticket_status, args: {ticket_id: 9005, status: resolved}}

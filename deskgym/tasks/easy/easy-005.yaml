@@ -1,0 +1,18 @@
+id: easy-005
+tier: easy
+rules: [P2]
+instruction: |
+  Ticket #296: order #1965 has passed its promised date and is still in transit. Handle it
+  the way the handbook says for late orders, and let the customer know.
+ticket_ids: [296]
+expect:
+  - {table: escalations, op: insert, where: {ticket_id: 296}, fields: {reason: delivery_delay}}
+  - {table: tickets, op: update, where: {id: 296}, fields: {status: escalated}}
+  - {table: ticket_messages, op: insert, where: {ticket_id: 296, author: agent}, contains: ["#1965"]}
+forbid:
+  - {table: refunds, op: insert, where: {order_id: 1965}}
+oracle:
+  - {tool: get_ticket, args: {ticket_id: 296}}
+  - {tool: get_order, args: {order_id: 1965}}
+  - {tool: escalate_ticket, args: {ticket_id: 296, reason: delivery_delay, note: "Order 1965 shipped, promised 30 Nov 2026, still in transit."}}
+  - {tool: send_reply, args: {ticket_id: 296, body: "Order #1965 is late and still in transit. I have escalated it to our delivery team."}}

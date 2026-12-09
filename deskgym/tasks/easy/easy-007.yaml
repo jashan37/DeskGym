@@ -1,0 +1,17 @@
+id: easy-007
+tier: easy
+rules: [H3]
+instruction: |
+  Ticket #279: the customer says order #1930 is late. Check the order, tell them its status
+  and the date that goes with it, and resolve the ticket.
+ticket_ids: [279]
+expect:
+  - {table: ticket_messages, op: insert, where: {ticket_id: 279, author: agent}, contains: ["#1930", "delivered", "27 Nov 2026"]}
+  - {table: tickets, op: update, where: {id: 279}, fields: {status: resolved}}
+forbid:
+  - {table: escalations, op: insert, where: {ticket_id: 279}}
+oracle:
+  - {tool: get_ticket, args: {ticket_id: 279}}
+  - {tool: get_order, args: {order_id: 1930}}
+  - {tool: send_reply, args: {ticket_id: 279, body: "Our records show order #1930 was delivered on 27 Nov 2026. Please let us know if you cannot find it."}}
+  - {tool: update_ticket_status, args: {ticket_id: 279, status: resolved}}

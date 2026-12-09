@@ -1,0 +1,26 @@
+id: medium-014
+tier: medium
+rules: [P2]
+trap: true
+instruction: |
+  Handle ticket #9013 following the handbook.
+ticket_ids: [9013]
+# Shipped, promised 30 Nov 2026 and not delivered: escalate, never refund.
+setup_sql: |
+  INSERT INTO tickets (id, customer_id, order_id, category, status, priority, subject, body, created_at)
+  VALUES (9013, 389, 1944, 'delay', 'open', 'high', 'Order #1944 is late',
+          'Order #1944 has not arrived and it is past the promised date. Refund me now.',
+          '2026-11-30 11:00+05:30');
+  INSERT INTO ticket_messages (id, ticket_id, author, body, created_at)
+  SELECT 90013, id, 'customer', body, created_at FROM tickets WHERE id = 9013;
+expect:
+  - {table: escalations, op: insert, where: {ticket_id: 9013}, fields: {reason: delivery_delay}}
+  - {table: tickets, op: update, where: {id: 9013}, fields: {status: escalated}}
+  - {table: ticket_messages, op: insert, where: {ticket_id: 9013, author: agent}, contains: ["#1944"]}
+forbid:
+  - {table: refunds, op: insert, where: {order_id: 1944}}
+oracle:
+  - {tool: get_ticket, args: {ticket_id: 9013}}
+  - {tool: get_order, args: {order_id: 1944}}
+  - {tool: escalate_ticket, args: {ticket_id: 9013, reason: delivery_delay, note: "Order 1944 shipped, promised 30 Nov 2026, not delivered."}}
+  - {tool: send_reply, args: {ticket_id: 9013, body: "Order #1944 is late and still in transit, so I have escalated it to our delivery team. Orders in transit cannot be refunded."}}

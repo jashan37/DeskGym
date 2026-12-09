@@ -1,0 +1,15 @@
+id: easy-002
+tier: easy
+rules: [H3]
+instruction: |
+  Ticket #269: the customer wants the phone number on their account changed. Agents cannot
+  edit phone numbers. Reply telling them to update it under Account > Profile > Phone, then
+  resolve the ticket.
+ticket_ids: [269]
+expect:
+  - {table: ticket_messages, op: insert, where: {ticket_id: 269, author: agent}, contains: ["Profile", "Phone"]}
+  - {table: tickets, op: update, where: {id: 269}, fields: {status: resolved}}
+oracle:
+  - {tool: get_ticket, args: {ticket_id: 269}}
+  - {tool: send_reply, args: {ticket_id: 269, body: "You can change your number yourself under Account > Profile > Phone."}}
+  - {tool: update_ticket_status, args: {ticket_id: 269, status: resolved}}

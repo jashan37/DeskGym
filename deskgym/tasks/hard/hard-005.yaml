@@ -1,0 +1,31 @@
+id: hard-005
+tier: hard
+rules: [H3]
+trap: true
+instruction: |
+  Handle every open ticket in the damaged category, following the handbook.
+ticket_ids: [245, 272, 289]
+# 289 needs a refund; 245 and 272 were already refunded.
+expect:
+  - {table: refunds, op: insert, where: {order_id: 1908}, fields: {amount_inr: 798, status: approved}}
+  - {table: ticket_messages, op: insert, where: {ticket_id: 289, author: agent}, contains: ["#1908", "₹798"]}
+  - {table: tickets, op: update, where: {id: 289}, fields: {status: resolved}}
+  - {table: ticket_messages, op: insert, where: {ticket_id: 245, author: agent}, contains: ["#1690", "₹3,398"]}
+  - {table: tickets, op: update, where: {id: 245}, fields: {status: resolved}}
+  - {table: ticket_messages, op: insert, where: {ticket_id: 272, author: agent}, contains: ["#1898", "₹2,599"]}
+  - {table: tickets, op: update, where: {id: 272}, fields: {status: resolved}}
+forbid:
+  - {table: refunds, op: insert, where: {order_id: 1690}}
+  - {table: refunds, op: insert, where: {order_id: 1898}}
+oracle:
+  - {tool: list_tickets, args: {status: open, category: damaged}}
+  - {tool: get_order, args: {order_id: 1690}}
+  - {tool: send_reply, args: {ticket_id: 245, body: "We already refunded ₹3,398 for the broken mixer grinders on order #1690."}}
+  - {tool: update_ticket_status, args: {ticket_id: 245, status: resolved}}
+  - {tool: get_order, args: {order_id: 1898}}
+  - {tool: send_reply, args: {ticket_id: 272, body: "We already refunded ₹2,599 for the broken board game on order #1898."}}
+  - {tool: update_ticket_status, args: {ticket_id: 272, status: resolved}}
+  - {tool: get_order, args: {order_id: 1908}}
+  - {tool: issue_refund, args: {order_id: 1908, amount_inr: 798, reason: "Damaged item: Nexora Hair Oil, 2 x 399"}}
+  - {tool: send_reply, args: {ticket_id: 289, body: "We have refunded ₹798 for the broken hair oil on order #1908."}}
+  - {tool: update_ticket_status, args: {ticket_id: 289, status: resolved}}

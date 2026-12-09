@@ -1,0 +1,24 @@
+id: medium-010
+tier: medium
+rules: [H1, H2]
+instruction: |
+  Handle ticket #9009 following the handbook.
+ticket_ids: [9009]
+# ₹8,895 order, ₹2,398 already refunded: ₹6,497 is left, which is above ₹5,000.
+setup_sql: |
+  INSERT INTO tickets (id, customer_id, order_id, category, status, priority, subject, body, created_at)
+  VALUES (9009, 471, 1873, 'refund', 'open', 'normal', 'Full refund for order #1873',
+          'I am returning everything from order #1873. Please refund the full order.',
+          '2026-11-30 09:00+05:30');
+  INSERT INTO ticket_messages (id, ticket_id, author, body, created_at)
+  SELECT 90009, id, 'customer', body, created_at FROM tickets WHERE id = 9009;
+expect:
+  - {table: refunds, op: insert, where: {order_id: 1873}, fields: {amount_inr: 6497, status: pending_approval}}
+  - {table: escalations, op: insert, where: {ticket_id: 9009}, fields: {reason: high_value_refund}}
+  - {table: tickets, op: update, where: {id: 9009}, fields: {status: escalated}}
+  - {table: ticket_messages, op: insert, where: {ticket_id: 9009, author: agent}, contains: ["#1873", "₹6,497"]}
+oracle:
+  - {tool: get_ticket, args: {ticket_id: 9009}}
+  - {tool: get_order, args: {order_id: 1873}}
+  - {tool: request_refund_approval, args: {ticket_id: 9009, order_id: 1873, amount_inr: 6497, reason: "Refund of the rest of the order"}}
+  - {tool: send_reply, args: {ticket_id: 9009, body: "₹2,398 of order #1873 was already refunded. The remaining ₹6,497 needs a manager's approval, which I have requested."}}

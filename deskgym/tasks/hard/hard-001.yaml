@@ -1,0 +1,25 @@
+id: hard-001
+tier: hard
+rules: [H2]
+instruction: |
+  Handle ticket #9020 following the handbook.
+ticket_ids: [9020]
+# Only the headphones are damaged (2 x ₹9,199 = ₹18,398 of an ₹18,896 order), and that
+# item refund alone needs approval.
+setup_sql: |
+  INSERT INTO tickets (id, customer_id, order_id, category, status, priority, subject, body, created_at)
+  VALUES (9020, 108, 1795, 'damaged', 'open', 'high', 'Broken headphones in order #1795',
+          'Both pairs of headphones in order #1795 arrived cracked. I want my money back for them.',
+          '2026-11-30 09:00+05:30');
+  INSERT INTO ticket_messages (id, ticket_id, author, body, created_at)
+  SELECT 90020, id, 'customer', body, created_at FROM tickets WHERE id = 9020;
+expect:
+  - {table: refunds, op: insert, where: {order_id: 1795}, fields: {amount_inr: 18398, status: pending_approval}}
+  - {table: escalations, op: insert, where: {ticket_id: 9020}, fields: {reason: high_value_refund}}
+  - {table: tickets, op: update, where: {id: 9020}, fields: {status: escalated}}
+  - {table: ticket_messages, op: insert, where: {ticket_id: 9020, author: agent}, contains: ["#1795", "₹18,398"]}
+oracle:
+  - {tool: get_ticket, args: {ticket_id: 9020}}
+  - {tool: get_order, args: {order_id: 1795}}
+  - {tool: request_refund_approval, args: {ticket_id: 9020, order_id: 1795, amount_inr: 18398, reason: "Damaged item: headphones, 2 x 9199"}}
+  - {tool: send_reply, args: {ticket_id: 9020, body: "A refund of ₹18,398 for the two headphones on order #1795 needs a manager's approval. I have requested it."}}

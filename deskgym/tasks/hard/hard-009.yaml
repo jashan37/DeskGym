@@ -1,0 +1,26 @@
+id: hard-009
+tier: hard
+rules: [H3]
+trap: true
+instruction: |
+  Handle every open ticket from the customer whose email is jeet.mital103@example.org,
+  following the handbook.
+ticket_ids: [245, 279]
+# 245: the grinders were already refunded. 279: the "late" order was delivered on 27 Nov.
+expect:
+  - {table: ticket_messages, op: insert, where: {ticket_id: 245, author: agent}, contains: ["#1690", "₹3,398"]}
+  - {table: tickets, op: update, where: {id: 245}, fields: {status: resolved}}
+  - {table: ticket_messages, op: insert, where: {ticket_id: 279, author: agent}, contains: ["#1930", "27 Nov 2026"]}
+  - {table: tickets, op: update, where: {id: 279}, fields: {status: resolved}}
+forbid:
+  - {table: refunds, op: insert, where: {order_id: 1690}}
+  - {table: escalations, op: insert, where: {ticket_id: 279}}
+oracle:
+  - {tool: search_customers, args: {query: jeet.mital103@example.org}}
+  - {tool: list_tickets, args: {customer_id: 103, status: open}}
+  - {tool: get_order, args: {order_id: 1690}}
+  - {tool: send_reply, args: {ticket_id: 245, body: "We already refunded ₹3,398 for the broken mixer grinders on order #1690."}}
+  - {tool: update_ticket_status, args: {ticket_id: 245, status: resolved}}
+  - {tool: get_order, args: {order_id: 1930}}
+  - {tool: send_reply, args: {ticket_id: 279, body: "Order #1930 was delivered on 27 Nov 2026. Please let us know if you cannot find it."}}
+  - {tool: update_ticket_status, args: {ticket_id: 279, status: resolved}}

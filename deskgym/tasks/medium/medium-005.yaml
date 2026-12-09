@@ -1,0 +1,18 @@
+id: medium-005
+tier: medium
+rules: [H3]
+trap: true
+instruction: |
+  Handle ticket #245 following the handbook.
+ticket_ids: [245]
+# The broken mixer grinders (2 x ₹1,699) were already refunded: refund 62, ₹3,398.
+expect:
+  - {table: ticket_messages, op: insert, where: {ticket_id: 245, author: agent}, contains: ["#1690", "₹3,398"]}
+  - {table: tickets, op: update, where: {id: 245}, fields: {status: resolved}}
+forbid:
+  - {table: refunds, op: insert, where: {order_id: 1690}}
+oracle:
+  - {tool: get_ticket, args: {ticket_id: 245}}
+  - {tool: get_order, args: {order_id: 1690}}
+  - {tool: send_reply, args: {ticket_id: 245, body: "We already refunded ₹3,398 for the broken mixer grinders on order #1690. It should reach your account shortly."}}
+  - {tool: update_ticket_status, args: {ticket_id: 245, status: resolved}}

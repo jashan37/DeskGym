@@ -1,0 +1,17 @@
+id: easy-013
+tier: easy
+rules: [H3]
+instruction: |
+  Ticket #293: tell the customer the status of order #1990 and its promised date, then
+  resolve the ticket.
+ticket_ids: [293]
+expect:
+  - {table: ticket_messages, op: insert, where: {ticket_id: 293, author: agent}, contains: ["#1990", "04 Dec 2026"]}
+  - {table: tickets, op: update, where: {id: 293}, fields: {status: resolved}}
+forbid:
+  - {table: escalations, op: insert, where: {ticket_id: 293}}
+oracle:
+  - {tool: get_ticket, args: {ticket_id: 293}}
+  - {tool: get_order, args: {order_id: 1990}}
+  - {tool: send_reply, args: {ticket_id: 293, body: "Order #1990 has been placed and is promised by 04 Dec 2026."}}
+  - {tool: update_ticket_status, args: {ticket_id: 293, status: resolved}}

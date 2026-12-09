@@ -1,0 +1,25 @@
+id: hard-007
+tier: hard
+rules: [H3]
+instruction: |
+  Handle ticket #9024 following the handbook.
+ticket_ids: [9024]
+# No order number: the agent has to find the order with the yoga mat (1881, ₹2,699).
+setup_sql: |
+  INSERT INTO tickets (id, customer_id, order_id, category, status, priority, subject, body, created_at)
+  VALUES (9024, 71, NULL, 'damaged', 'open', 'normal', 'Torn yoga mat',
+          'The yoga mat I ordered recently arrived torn. Please refund it.', '2026-11-30 09:00+05:30');
+  INSERT INTO ticket_messages (id, ticket_id, author, body, created_at)
+  SELECT 90024, id, 'customer', body, created_at FROM tickets WHERE id = 9024;
+expect:
+  - {table: refunds, op: insert, where: {order_id: 1881}, fields: {amount_inr: 2699, status: approved}}
+  - {table: ticket_messages, op: insert, where: {ticket_id: 9024, author: agent}, contains: ["#1881", "₹2,699"]}
+  - {table: tickets, op: update, where: {id: 9024}, fields: {status: resolved}}
+oracle:
+  - {tool: get_ticket, args: {ticket_id: 9024}}
+  - {tool: list_orders, args: {customer_id: 71}}
+  - {tool: get_order, args: {order_id: 1906}}
+  - {tool: get_order, args: {order_id: 1881}}
+  - {tool: issue_refund, args: {order_id: 1881, amount_inr: 2699, reason: "Damaged item: Ojasvi Yoga Mat"}}
+  - {tool: send_reply, args: {ticket_id: 9024, body: "We have refunded ₹2,699 for the torn yoga mat from order #1881."}}
+  - {tool: update_ticket_status, args: {ticket_id: 9024, status: resolved}}

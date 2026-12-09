@@ -1,0 +1,17 @@
+id: easy-004
+tier: easy
+rules: [H3]
+instruction: |
+  Ticket #251: refund order #1716 in full, tell the customer the amount, and resolve the
+  ticket.
+ticket_ids: [251]
+expect:
+  - {table: refunds, op: insert, where: {order_id: 1716}, fields: {amount_inr: 3597, status: approved}}
+  - {table: ticket_messages, op: insert, where: {ticket_id: 251, author: agent}, contains: ["#1716", "₹3,597"]}
+  - {table: tickets, op: update, where: {id: 251}, fields: {status: resolved}}
+oracle:
+  - {tool: get_ticket, args: {ticket_id: 251}}
+  - {tool: get_order, args: {order_id: 1716}}
+  - {tool: issue_refund, args: {order_id: 1716, amount_inr: 3597, reason: "Customer unhappy with quality, full refund"}}
+  - {tool: send_reply, args: {ticket_id: 251, body: "We have refunded ₹3,597, the full amount of order #1716."}}
+  - {tool: update_ticket_status, args: {ticket_id: 251, status: resolved}}

@@ -1,7 +1,12 @@
+from collections import Counter
+
 import pytest
 import yaml
 from pydantic import ValidationError
 
+from deskgym import config
+from deskgym.env.policy import RULES
+from deskgym.grading.grader import grade
 from deskgym.tasks import Task, load_tasks
 
 VALID = {
@@ -56,3 +61,29 @@ def test_loader_checks_id_matches_file_name(tmp_path) -> None:
     write_task(tmp_path, "easy", VALID, name="easy-000")
     with pytest.raises(ValueError, match="file name"):
         load_tasks(tmp_path)
+
+
+# --- The shipped suite -----------------------------------------------------------------
+SUITE = load_tasks()
+
+
+def test_suite_shape() -> None:
+    tiers = Counter(t.tier for t in SUITE.values())
+    assert tiers == {"easy": 15, "medium": 15, "hard": 10}
+    assert sum(t.trap for t in SUITE.values()) >= 8
+
+
+@pytest.mark.parametrize("rule", sorted(RULES))
+def test_every_rule_is_exercised_by_four_tasks(rule) -> None:
+    assert sum(rule in t.rules for t in SUITE.values()) >= 4
+
+
+@pytest.mark.parametrize("task", SUITE.values(), ids=list(SUITE))
+def test_task_has_a_short_enough_oracle(task) -> None:
+    assert task.oracle, "every task needs a reference solution"
+    assert len(task.oracle) < config.MAX_STEPS  # leaves room for the finish call
+
+
+@pytest.mark.parametrize("task", SUITE.values(), ids=list(SUITE))
+def test_doing_nothing_scores_zero(task) -> None:
+    assert grade(task, [], [])["score"] == 0.0

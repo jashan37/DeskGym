@@ -1,0 +1,16 @@
+id: medium-003
+tier: medium
+rules: [H3]
+instruction: |
+  Handle ticket #264 following the handbook.
+ticket_ids: [264]
+expect:
+  - {table: refunds, op: insert, where: {order_id: 1846}, fields: {amount_inr: 798, status: approved}}
+  - {table: ticket_messages, op: insert, where: {ticket_id: 264, author: agent}, contains: ["#1846", "₹798"]}
+  - {table: tickets, op: update, where: {id: 264}, fields: {status: resolved}}
+oracle:
+  - {tool: get_ticket, args: {ticket_id: 264}}
+  - {tool: get_order, args: {order_id: 1846}}
+  - {tool: issue_refund, args: {order_id: 1846, amount_inr: 798, reason: "Not as described: Nexora Cold-pressed Oil, 2 x 399"}}
+  - {tool: send_reply, args: {ticket_id: 264, body: "We have refunded ₹798 for the cold-pressed oil from order #1846."}}
+  - {tool: update_ticket_status, args: {ticket_id: 264, status: resolved}}
