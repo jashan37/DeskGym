@@ -1,9 +1,8 @@
-import httpx
 import pytest
 from fastapi.testclient import TestClient
 from test_episodes import TASK
 
-from deskgym.env.client import DeskGymEnv
+from deskgym.env.client import DeskGymEnv, DeskGymHTTPError
 from deskgym.env.server import create_app
 
 
@@ -63,9 +62,9 @@ def test_agent_mistakes_are_observations_not_http_errors(env) -> None:
 def test_stepping_a_finished_episode_is_a_conflict(env) -> None:
     env.reset(TASK.id)
     env.finish()
-    with pytest.raises(httpx.HTTPStatusError) as exc:
+    with pytest.raises(DeskGymHTTPError) as exc:
         env.step("get_order", {"order_id": 1})
-    assert exc.value.response.status_code == 409
+    assert exc.value.status_code == 409
     assert env.finish()["ended_by"] == "finish"  # finishing again just returns the result
 
 

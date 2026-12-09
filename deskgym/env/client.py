@@ -7,7 +7,7 @@
 
 Agent mistakes (bad arguments, broken hard rules) come back inside
 out["observation"]. HTTP errors (unknown task, stepping a finished episode)
-are client bugs, so they raise.
+are client bugs, so they raise DeskGymHTTPError.
 """
 
 from typing import Any
@@ -15,15 +15,28 @@ from typing import Any
 import httpx
 
 
+class DeskGymHTTPError(Exception):
+    """The server answered with an error status.
+
+    Our own type, so callers don't depend on the HTTP library: tests pass FastAPI's
+    TestClient, which may be built on httpx or on httpx2.
+    """
+
+    def __init__(self, status_code: int, detail: Any) -> None:
+        super().__init__(f"HTTP {status_code}: {detail}")
+        self.status_code = status_code
+        self.detail = detail
+
+
 class DeskGymEnv:
     def __init__(
         self,
         base_url: str = "http://127.0.0.1:8000",
         *,
-        http: httpx.Client | None = None,
+        http: Any = None,
         timeout: float = 30.0,
     ) -> None:
-        # `http` lets tests pass FastAPI's TestClient (an httpx.Client) instead of a server.
+        # `http` lets tests pass FastAPI's TestClient instead of a running server.
         self._http = http or httpx.Client(base_url=base_url, timeout=timeout)
         self.episode_id: str | None = None
 
@@ -67,5 +80,10 @@ class DeskGymEnv:
 
     def _request(self, method: str, path: str, **kwargs: Any) -> Any:
         response = self._http.request(method, path, **kwargs)
-        response.raise_for_status()
+        if response.status_code >= 400:
+            try:
+                detail = response.json().get("detail")
+            except ValueError:
+                detail = response.text[:500]
+            raise DeskGymHTTPError(response.status_code, detail)
         return response.json()
