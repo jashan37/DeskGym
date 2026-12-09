@@ -5,16 +5,11 @@ CI go green without testing anything if the service container were broken.
 Locally, run `docker compose up -d --wait` first.
 """
 
-from sqlalchemy import create_engine, text
+import psycopg
 
 from deskgym import config
 
 
 def test_postgres_16_is_reachable() -> None:
-    engine = create_engine(config.db_url(config.ADMIN_DB))
-    try:
-        with engine.connect() as conn:
-            version_num = conn.execute(text("SHOW server_version_num")).scalar_one()
-    finally:
-        engine.dispose()
-    assert int(version_num) // 10000 == 16
+    with psycopg.connect(config.conninfo(config.ADMIN_DB)) as conn:
+        assert conn.info.server_version // 10000 == 16

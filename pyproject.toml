@@ -5,7 +5,6 @@ description = "RL environment where LLM agents solve customer-support tickets in
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "psycopg[binary]>=3.2",
-    "sqlalchemy>=2.0",
 ]
 
 [dependency-groups]

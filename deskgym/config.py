@@ -8,7 +8,7 @@ on every run and every machine. tests/test_no_wall_clock.py enforces this.
 import os
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy.engine import URL
+from psycopg.conninfo import make_conninfo
 
 # --- Simulation clock -------------------------------------------------------
 # A fixed offset instead of a tz database zone: India has no DST, and a fixed
@@ -40,15 +40,10 @@ TEMPLATE_DB = "deskgym_template"
 EPISODE_DB_PREFIX = "ep_"
 
 
-def db_url(dbname: str) -> URL:
-    """SQLAlchemy URL for `dbname` on the configured server (password safely escaped)."""
-    return URL.create(
-        drivername="postgresql+psycopg",
-        username=PG_USER,
-        password=PG_PASSWORD,
-        host=PG_HOST,
-        port=PG_PORT,
-        database=dbname,
+def conninfo(dbname: str) -> str:
+    """libpq connection string for `dbname` (make_conninfo quotes special characters)."""
+    return make_conninfo(
+        host=PG_HOST, port=PG_PORT, user=PG_USER, password=PG_PASSWORD, dbname=dbname
     )
 
 
