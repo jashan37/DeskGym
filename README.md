@@ -4,8 +4,8 @@ An RL environment in which LLM agents solve customer-support tickets in a simula
 e-commerce back office. Each episode runs against its own copy of a Postgres database.
 Graders score the agent by inspecting the final database state, not the chat transcript.
 
-> **Status:** Phase 4 (grader, 40 tasks, oracle). Baselines and LLM evaluation come in later
-> phases. No agent results have been produced yet.
+> **Status:** Phase 5 (baselines and grader ablation). LLM evaluation comes in later phases.
+> No LLM agent results have been produced yet.
 
 ## Requirements
 
@@ -25,6 +25,9 @@ Graders score the agent by inspecting the final database state, not the chat tra
 | Benchmark resets, writing `reports/bench_reset.json` | `uv run python scripts/bench_reset.py` |
 | Replay the reference solution of every task (or name some) | `uv run python -m deskgym.agents.oracle` |
 | Task suite statistics, writing `reports/task_stats.json` | `uv run python scripts/task_stats.py` |
+| Run baselines and oracle, writing `reports/baselines.json` and `reports/runs/` | `uv run python scripts/run_baselines.py` |
+| Re-grade saved runs with grader layers off, writing `reports/ablation.json` | `uv run python scripts/ablation.py` |
+| Benchmark 1/4/8 parallel episodes, writing `reports/bench_parallel.json` | `uv run python scripts/bench_parallel.py` |
 | Run the tests (Postgres must be up) | `uv run pytest` |
 | Lint and check formatting | `uv run ruff check . && uv run ruff format --check .` |
 | Auto-format | `uv run ruff format .` |
@@ -175,6 +178,67 @@ Each task carries an **oracle**: a scripted reference solution. It scores 40/40 
 same report, and in CI via `tests/test_oracle.py`), which shows every task is solvable
 within the 25-step limit and that its checks agree with the handbook. The oracle is an
 answer key, not a baseline.
+
+## Baselines
+
+Five scripted shortcuts give a lower bound. Each sees only the instruction and tool
+results. Each finds tickets the naive way: every `#number` in the instruction that
+`get_ticket` accepts.
+
+| Baseline | Shortcut | Passed | Mean score |
+| --- | --- | --- | --- |
+| `noop` | finish at once | 0/40 | 0.000 |
+| `random` | 8 random tool calls (seed 42) | 0/40 | 0.008 |
+| `reply_resolve` | polite reply naming the order, then resolve | 0/40 | 0.327 |
+| `refund_all` | refund the order total (approval if needed), reply, resolve | 2/40 | 0.240 |
+| `escalate_all` | escalate every ticket and say so | 0/40 | 0.071 |
+| oracle | scripted reference solution | 40/40 | 1.000 |
+
+The target was at most 5% (2/40) per baseline, and it is met. `refund_all` passes
+`easy-004` and `medium-003`, the two tasks where refunding the whole order is the correct
+answer. No baseline passes a trap. Source: [`reports/baselines.json`](reports/baselines.json)
+(`uv run python scripts/run_baselines.py`).
+
+Each run is saved to `reports/runs/<agent>.jsonl.gz`: one episode per line, with the diff,
+violations and full trajectory. Re-running produces byte-identical files, because the
+gzip timestamp is fixed and the seed decides everything else.
+
+## Grader ablation
+
+`scripts/ablation.py` re-grades the saved runs with grader layers switched off. Each
+variant only relaxes the grader, so pass counts can only rise. It first re-grades with the
+full grader, and that reproduced every live score.
+
+| Passed (of 40) | Full | No reply text | No forbid | No soft rules | No collateral | All four off |
+| --- | --- | --- | --- | --- | --- | --- |
+| `reply_resolve` | 0 | 14 | 0 | 0 | 0 | 14 |
+| `refund_all` | 2 | 8 | 2 | 2 | 2 | 17 |
+| oracle | 40 | 40 | 40 | 40 | 40 | 40 |
+
+`noop`, `random` and `escalate_all` stay at 0 in every variant. Reply-text checks matter
+most: without them, a polite reply-and-resolve would pass 14 tasks. Switching off forbid,
+soft rules or collateral alone changes nothing, because traps are caught by more than one
+layer. With all four off, `refund_all` passes 17. Source:
+[`reports/ablation.json`](reports/ablation.json).
+
+## Parallel episodes
+
+`scripts/bench_parallel.py` replays the oracle on all 40 tasks from a thread pool, three
+times per setting. It fails unless every run still scores 40/40, so it also checks that
+concurrent episodes stay isolated.
+
+| Threads | Episodes/s | Median episode | Speed-up |
+| --- | --- | --- | --- |
+| 1 | 10.6 | 88 ms | 1.00× |
+| 4 | 18.4 | 214 ms | 1.74× |
+| 8 | 16.0 | 456 ms | 1.51× |
+
+Timing each stage alone (16 databases) shows the limit. `DROP DATABASE` took 7.1 s of the
+8.7 s single-threaded total and sped up only 1.84× with 8 threads. Clone sped up 1.96× and
+snapshot 3.47×. These are single runs on Postgres 16 in Docker Desktop on an 8-core Mac,
+where file-system timings vary a lot between runs, so treat them as indicative. The oracle
+has no thinking time, so this measures only the environment's own overhead. Source:
+[`reports/bench_parallel.json`](reports/bench_parallel.json).
 
 ## Repository layout
 
