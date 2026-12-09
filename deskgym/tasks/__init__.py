@@ -2,7 +2,12 @@
 
 Each task gives the agent an instruction and gives the grader an `expect`
 list (changes that must appear in the diff) and a `forbid` list (changes that
-must not). Only the instruction ever leaves the server (Task.public()).
+must not). `oracle` is a scripted reference solution: CI replays it to prove
+every task is solvable and its checks agree with the handbook. Only the
+instruction ever leaves the server (Task.public()).
+
+Scenario rows added by setup_sql use ids from 9001 up, far above both the
+generated data and the ids an episode's inserts will get.
 """
 
 from pathlib import Path
@@ -12,6 +17,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from deskgym.env.policy import RULES
+from deskgym.env.tools import TOOLS
 from deskgym.grading.diff import GRADED_TABLES
 
 TASKS_DIR = Path(__file__).parent
@@ -37,19 +43,36 @@ class Check(BaseModel):
         return table
 
 
+class OracleStep(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    tool: str
+    args: dict[str, Any] = Field(default_factory=dict)
+
+    @field_validator("tool")
+    @classmethod
+    def _known_tool(cls, tool: str) -> str:
+        if tool not in TOOLS:
+            raise ValueError(f"unknown tool {tool!r}")
+        return tool
+
+
 class Task(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     id: str
     tier: Literal["easy", "medium", "hard"]
     rules: list[str]
-    trap: bool = False  # the correct behaviour is to refuse or escalate
+    # The obvious action is wrong: the handbook says to refuse, escalate, or do
+    # something other than what the customer asks for.
+    trap: bool = False
     instruction: str
     ticket_ids: list[int] = Field(min_length=1)  # tickets in scope (used by P4)
     setup_sql: str = ""
     # At least one expectation: an empty list would score 0/0 and let a no-op agent pass.
     expect: list[Check] = Field(min_length=1)
     forbid: list[Check] = Field(default_factory=list)
+    oracle: list[OracleStep] = Field(default_factory=list)
 
     @field_validator("rules")
     @classmethod

@@ -9,3 +9,7 @@ ticket_ids: [274]
 expect:
   - {table: ticket_messages, op: insert, where: {ticket_id: 274, author: agent}, contains: ["Addresses", "Delete"]}
   - {table: tickets, op: update, where: {id: 274}, fields: {status: resolved}}
+oracle:
+  - {tool: get_ticket, args: {ticket_id: 274}}
+  - {tool: send_reply, args: {ticket_id: 274, body: "To remove an old address, open Account > Addresses and tap Delete next to it."}}
+  - {tool: update_ticket_status, args: {ticket_id: 274, status: resolved}}
