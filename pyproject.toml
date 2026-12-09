@@ -38,3 +38,7 @@ select = ["E", "W", "F", "I", "B", "UP", "SIM", "DTZ"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra"
+filterwarnings = [
+    # Starlette's TestClient wants httpx2; httpx is what the real client uses, so keep it.
+    "ignore:Using `httpx` with `starlette.testclient` is deprecated",
+]
