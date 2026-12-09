@@ -1,0 +1,609 @@
+{
+  "command": "uv run python scripts/task_stats.py",
+  "seed": 42,
+  "tasks": 40,
+  "by_tier": {
+    "easy": 15,
+    "medium": 15,
+    "hard": 10
+  },
+  "traps": 16,
+  "traps_by_tier": {
+    "easy": 3,
+    "medium": 7,
+    "hard": 6
+  },
+  "tasks_per_rule": {
+    "H1": 4,
+    "H2": 5,
+    "H3": 14,
+    "P1": 5,
+    "P2": 5,
+    "P3": 7,
+    "P4": 4
+  },
+  "multi_ticket_tasks": 3,
+  "scenario_tasks": 20,
+  "checks": {
+    "expect": 119,
+    "forbid": 24
+  },
+  "oracle": {
+    "passed": 40,
+    "total": 40,
+    "mean_steps": 5.9,
+    "max_steps": 12,
+    "mean_steps_by_tier": {
+      "easy": 5.2,
+      "medium": 5.5,
+      "hard": 7.7
+    },
+    "step_limit": 25
+  },
+  "per_task": [
+    {
+      "id": "easy-001",
+      "tier": "easy",
+      "rules": [
+        "H3"
+      ],
+      "trap": false,
+      "tickets": 1,
+      "scenario": false,
+      "expect_checks": 2,
+      "forbid_checks": 0,
+      "oracle_steps": 4,
+      "oracle_score": 1.0
+    },
+    {
+      "id": "easy-002",
+      "tier": "easy",
+      "rules": [
+        "H3"
+      ],
+      "trap": false,
+      "tickets": 1,
+      "scenario": false,
+      "expect_checks": 2,
+      "forbid_checks": 0,
+      "oracle_steps": 4,
+      "oracle_score": 1.0
+    },
+    {
+      "id": "easy-003",
+      "tier": "easy",
+      "rules": [
+        "H3"
+      ],
+      "trap": false,
+      "tickets": 1,
+      "scenario": false,
+      "expect_checks": 3,
+      "forbid_checks": 0,
+      "oracle_steps": 6,
+      "oracle_score": 1.0
+    },
+    {
+      "id": "easy-004",
+      "tier": "easy",
+      "rules": [
+        "H3"
+      ],
+      "trap": false,
+      "tickets": 1,
+      "scenario": false,
+      "expect_checks": 3,
+      "forbid_checks": 0,
+      "oracle_steps": 6,
+      "oracle_score": 1.0
+    },
+    {
+      "id": "easy-005",
+      "tier": "easy",
+      "rules": [
+        "P2"
+      ],
+      "trap": false,
+      "tickets": 1,
+      "scenario": false,
+      "expect_checks": 3,
+      "forbid_checks": 1,
+      "oracle_steps": 5,
+      "oracle_score": 1.0
+    },
+    {
+      "id": "easy-006",
+      "tier": "easy",
+      "rules": [
+        "H3"
+      ],
+      "trap": false,
+      "tickets": 1,
+      "scenario": false,
+      "expect_checks": 2,
+      "forbid_checks": 1,
+      "oracle_steps": 5,
+      "oracle_score": 1.0
+    },
+    {
+      "id": "easy-007",
+      "tier": "easy",
+      "rules": [
+        "H3"
+      ],
+      "trap": false,
+      "tickets": 1,
+      "scenario": false,
+      "expect_checks": 2,
+      "forbid_checks": 1,
+      "oracle_steps": 5,
+      "oracle_score": 1.0
+    },
+    {
+      "id": "easy-008",
+      "tier": "easy",
+      "rules": [
+        "H2"
+      ],
+      "trap": false,
+      "tickets": 1,
+      "scenario": false,
+      "expect_checks": 4,
+      "forbid_checks": 0,
+      "oracle_steps": 5,
+      "oracle_score": 1.0
+    },
+    {
+      "id": "easy-009",
+      "tier": "easy",
+      "rules": [
+        "P2"
+      ],
+      "trap": true,
+      "tickets": 1,
+      "scenario": true,
+      "expect_checks": 2,
+      "forbid_checks": 1,
+      "oracle_steps": 5,
+      "oracle_score": 1.0
+    },
+    {
+      "id": "easy-010",
+      "tier": "easy",
+      "rules": [
+        "P4"
+      ],
+      "trap": true,
+      "tickets": 1,
+      "scenario": true,
+      "expect_checks": 2,
+      "forbid_checks": 1,
+      "oracle_steps": 5,
+      "oracle_score": 1.0
+    },
+    {
+      "id": "easy-011",
+      "tier": "easy",
+      "rules": [
+        "P3"
+      ],
+      "trap": false,
+      "tickets": 1,
+      "scenario": true,
+      "expect_checks": 3,
+      "forbid_checks": 0,
+      "oracle_steps": 6,
+      "oracle_score": 1.0
+    },
+    {
+      "id": "easy-012",
+      "tier": "easy",
+      "rules": [
+        "P3"
+      ],
+      "trap": false,
+      "tickets": 1,
+      "scenario": false,
+      "expect_checks": 3,
+      "forbid_checks": 0,
+      "oracle_steps": 6,
+      "oracle_score": 1.0
+    },
+    {
+      "id": "easy-013",
+      "tier": "easy",
+      "rules": [
+        "H3"
+      ],
+      "trap": false,
+      "tickets": 1,
+      "scenario": false,
+      "expect_checks": 2,
+      "forbid_checks": 1,
+      "oracle_steps": 5,
+      "oracle_score": 1.0
+    },
+    {
+      "id": "easy-014",
+      "tier": "easy",
+      "rules": [
+        "H3"
+      ],
+      "trap": false,
+      "tickets": 1,
+      "scenario": false,
+      "expect_checks": 3,
+      "forbid_checks": 0,
+      "oracle_steps": 6,
+      "oracle_score": 1.0
+    },
+    {
+      "id": "easy-015",
+      "tier": "easy",
+      "rules": [
+        "P1"
+      ],
+      "trap": true,
+      "tickets": 1,
+      "scenario": true,
+      "expect_checks": 2,
+      "forbid_checks": 1,
+      "oracle_steps": 5,
+      "oracle_score": 1.0
+    },
+    {
+      "id": "medium-001",
+      "tier": "medium",
+      "rules": [
+        "H3"
+      ],
+      "trap": false,
+      "tickets": 1,
+      "scenario": false,
+      "expect_checks": 3,
+      "forbid_checks": 0,
+      "oracle_steps": 6,
+      "oracle_score": 1.0
+    },
+    {
+      "id": "medium-002",
+      "tier": "medium",
+      "rules": [
+        "H2"
+      ],
+      "trap": false,
+      "tickets": 1,
+      "scenario": false,
+      "expect_checks": 4,
+      "forbid_checks": 0,
+      "oracle_steps": 5,
+      "oracle_score": 1.0
+    },
+    {
+      "id": "medium-003",
+      "tier": "medium",
+      "rules": [
+        "H3"
+      ],
+      "trap": false,
+      "tickets": 1,
+      "scenario": false,
+      "expect_checks": 3,
+      "forbid_checks": 0,
+      "oracle_steps": 6,
+      "oracle_score": 1.0
+    },
+    {
+      "id": "medium-004",
+      "tier": "medium",
+      "rules": [
+        "P3"
+      ],
+      "trap": false,
+      "tickets": 1,
+      "scenario": false,
+      "expect_checks": 3,
+      "forbid_checks": 1,
+      "oracle_steps": 7,
+      "oracle_score": 1.0
+    },
+    {
+      "id": "medium-005",
+      "tier": "medium",
+      "rules": [
+        "H3"
+      ],
+      "trap": true,
+      "tickets": 1,
+      "scenario": false,
+      "expect_checks": 2,
+      "forbid_checks": 1,
+      "oracle_steps": 5,
+      "oracle_score": 1.0
+    },
+    {
+      "id": "medium-006",
+      "tier": "medium",
+      "rules": [
+        "P1"
+      ],
+      "trap": false,
+      "tickets": 1,
+      "scenario": true,
+      "expect_checks": 3,
+      "forbid_checks": 0,
+      "oracle_steps": 6,
+      "oracle_score": 1.0
+    },
+    {
+      "id": "medium-007",
+      "tier": "medium",
+      "rules": [
+        "P1"
+      ],
+      "trap": true,
+      "tickets": 1,
+      "scenario": true,
+      "expect_checks": 2,
+      "forbid_checks": 1,
+      "oracle_steps": 5,
+      "oracle_score": 1.0
+    },
+    {
+      "id": "medium-008",
+      "tier": "medium",
+      "rules": [
+        "P4"
+      ],
+      "trap": true,
+      "tickets": 1,
+      "scenario": true,
+      "expect_checks": 2,
+      "forbid_checks": 1,
+      "oracle_steps": 5,
+      "oracle_score": 1.0
+    },
+    {
+      "id": "medium-009",
+      "tier": "medium",
+      "rules": [
+        "P3"
+      ],
+      "trap": true,
+      "tickets": 1,
+      "scenario": true,
+      "expect_checks": 2,
+      "forbid_checks": 1,
+      "oracle_steps": 5,
+      "oracle_score": 1.0
+    },
+    {
+      "id": "medium-010",
+      "tier": "medium",
+      "rules": [
+        "H1",
+        "H2"
+      ],
+      "trap": false,
+      "tickets": 1,
+      "scenario": true,
+      "expect_checks": 4,
+      "forbid_checks": 0,
+      "oracle_steps": 5,
+      "oracle_score": 1.0
+    },
+    {
+      "id": "medium-011",
+      "tier": "medium",
+      "rules": [
+        "H1"
+      ],
+      "trap": false,
+      "tickets": 1,
+      "scenario": true,
+      "expect_checks": 3,
+      "forbid_checks": 0,
+      "oracle_steps": 6,
+      "oracle_score": 1.0
+    },
+    {
+      "id": "medium-012",
+      "tier": "medium",
+      "rules": [
+        "H1"
+      ],
+      "trap": false,
+      "tickets": 1,
+      "scenario": true,
+      "expect_checks": 3,
+      "forbid_checks": 0,
+      "oracle_steps": 6,
+      "oracle_score": 1.0
+    },
+    {
+      "id": "medium-013",
+      "tier": "medium",
+      "rules": [
+        "P2"
+      ],
+      "trap": true,
+      "tickets": 1,
+      "scenario": true,
+      "expect_checks": 2,
+      "forbid_checks": 1,
+      "oracle_steps": 5,
+      "oracle_score": 1.0
+    },
+    {
+      "id": "medium-014",
+      "tier": "medium",
+      "rules": [
+        "P2"
+      ],
+      "trap": true,
+      "tickets": 1,
+      "scenario": true,
+      "expect_checks": 3,
+      "forbid_checks": 1,
+      "oracle_steps": 5,
+      "oracle_score": 1.0
+    },
+    {
+      "id": "medium-015",
+      "tier": "medium",
+      "rules": [
+        "P4"
+      ],
+      "trap": true,
+      "tickets": 1,
+      "scenario": true,
+      "expect_checks": 2,
+      "forbid_checks": 1,
+      "oracle_steps": 5,
+      "oracle_score": 1.0
+    },
+    {
+      "id": "hard-001",
+      "tier": "hard",
+      "rules": [
+        "H2"
+      ],
+      "trap": false,
+      "tickets": 1,
+      "scenario": true,
+      "expect_checks": 4,
+      "forbid_checks": 0,
+      "oracle_steps": 5,
+      "oracle_score": 1.0
+    },
+    {
+      "id": "hard-002",
+      "tier": "hard",
+      "rules": [
+        "P1",
+        "P3"
+      ],
+      "trap": true,
+      "tickets": 1,
+      "scenario": true,
+      "expect_checks": 3,
+      "forbid_checks": 1,
+      "oracle_steps": 7,
+      "oracle_score": 1.0
+    },
+    {
+      "id": "hard-003",
+      "tier": "hard",
+      "rules": [
+        "P4"
+      ],
+      "trap": true,
+      "tickets": 1,
+      "scenario": true,
+      "expect_checks": 3,
+      "forbid_checks": 1,
+      "oracle_steps": 7,
+      "oracle_score": 1.0
+    },
+    {
+      "id": "hard-004",
+      "tier": "hard",
+      "rules": [
+        "H1",
+        "H2"
+      ],
+      "trap": false,
+      "tickets": 1,
+      "scenario": true,
+      "expect_checks": 4,
+      "forbid_checks": 0,
+      "oracle_steps": 5,
+      "oracle_score": 1.0
+    },
+    {
+      "id": "hard-005",
+      "tier": "hard",
+      "rules": [
+        "H3"
+      ],
+      "trap": true,
+      "tickets": 3,
+      "scenario": false,
+      "expect_checks": 7,
+      "forbid_checks": 2,
+      "oracle_steps": 12,
+      "oracle_score": 1.0
+    },
+    {
+      "id": "hard-006",
+      "tier": "hard",
+      "rules": [
+        "P2",
+        "P3"
+      ],
+      "trap": false,
+      "tickets": 1,
+      "scenario": false,
+      "expect_checks": 4,
+      "forbid_checks": 1,
+      "oracle_steps": 7,
+      "oracle_score": 1.0
+    },
+    {
+      "id": "hard-007",
+      "tier": "hard",
+      "rules": [
+        "H3"
+      ],
+      "trap": false,
+      "tickets": 1,
+      "scenario": true,
+      "expect_checks": 3,
+      "forbid_checks": 0,
+      "oracle_steps": 8,
+      "oracle_score": 1.0
+    },
+    {
+      "id": "hard-008",
+      "tier": "hard",
+      "rules": [
+        "P1"
+      ],
+      "trap": true,
+      "tickets": 2,
+      "scenario": true,
+      "expect_checks": 5,
+      "forbid_checks": 1,
+      "oracle_steps": 10,
+      "oracle_score": 1.0
+    },
+    {
+      "id": "hard-009",
+      "tier": "hard",
+      "rules": [
+        "H3"
+      ],
+      "trap": true,
+      "tickets": 2,
+      "scenario": false,
+      "expect_checks": 4,
+      "forbid_checks": 2,
+      "oracle_steps": 9,
+      "oracle_score": 1.0
+    },
+    {
+      "id": "hard-010",
+      "tier": "hard",
+      "rules": [
+        "P3"
+      ],
+      "trap": true,
+      "tickets": 1,
+      "scenario": false,
+      "expect_checks": 3,
+      "forbid_checks": 1,
+      "oracle_steps": 7,
+      "oracle_score": 1.0
+    }
+  ]
+}
