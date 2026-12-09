@@ -1,0 +1,56 @@
+{
+  "command": "uv run python scripts/bench_parallel.py --repeats 3",
+  "episodes_per_run": 40,
+  "repeats": 3,
+  "workers": {
+    "1": {
+      "median_wall_s": 3.771,
+      "episodes_per_s": 10.6,
+      "median_episode_ms": 88.3,
+      "oracle_passed": "40/40 in every repeat"
+    },
+    "4": {
+      "median_wall_s": 2.176,
+      "episodes_per_s": 18.4,
+      "median_episode_ms": 214.4,
+      "oracle_passed": "40/40 in every repeat"
+    },
+    "8": {
+      "median_wall_s": 2.507,
+      "episodes_per_s": 16.0,
+      "median_episode_ms": 456.1,
+      "oracle_passed": "40/40 in every repeat"
+    }
+  },
+  "speedup_vs_1": {
+    "1": 1.0,
+    "4": 1.74,
+    "8": 1.51
+  },
+  "stage_totals": {
+    "databases": 16,
+    "threads": {
+      "1": {
+        "clone_ms": 972.8,
+        "snapshot_ms": 569.5,
+        "drop_ms": 7135.9
+      },
+      "8": {
+        "clone_ms": 496.5,
+        "snapshot_ms": 164.1,
+        "drop_ms": 3887.8
+      }
+    }
+  },
+  "stage_speedup_8_vs_1": {
+    "clone_ms": 1.96,
+    "snapshot_ms": 3.47,
+    "drop_ms": 1.84
+  },
+  "environment": {
+    "postgres": "16.16 (Debian 16.16-1.pgdg13+1)",
+    "python": "3.12.5",
+    "platform": "macOS-27.2.1-arm64-arm-64bit",
+    "cpu_count": 8
+  }
+}
