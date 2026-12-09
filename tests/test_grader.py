@@ -149,6 +149,8 @@ def test_regrading_from_logged_json_gives_the_same_result() -> None:
         ("Refunded INR 1299 today", "₹1299", True),
         ("Refunded ₹ 1299 today", "₹1299", True),
         ("Order 1299 is late", "₹1299", False),  # the amount must be in rupees
+        ("Outside our 30-day refund window", "30 day", True),
+        ("Outside our 130 day window", "30 day", False),
     ],
 )
 def test_text_contains(text, needle, expected) -> None:

@@ -34,7 +34,7 @@ TEXT_FIELDS = {
 
 
 def normalize(text: str) -> str:
-    text = text.lower()
+    text = text.lower().replace("-", " ")  # 30-day window -> 30 day window
     text = re.sub(r"(?:\brs\.?|\binr|₹)\s*(?=\d)", "₹", text)  # Rs 1299, INR 1299 -> ₹1299
     text = re.sub(r"(?<=\d),(?=\d)", "", text)  # 1,299 and 1,29,999 -> plain digits
     return re.sub(r"(\d)\.0+(?!\d)", r"\1", text)  # 1299.00 -> 1299
