@@ -1,0 +1,25 @@
+# Local Postgres for DeskGym. The defaults are local-only dev credentials;
+# override them through .env (same variable names the Python code reads).
+services:
+  postgres:
+    image: postgres:16
+    container_name: deskgym-postgres
+    environment:
+      POSTGRES_USER: ${PGUSER:-deskgym}
+      POSTGRES_PASSWORD: ${PGPASSWORD:-deskgym}
+      POSTGRES_DB: postgres
+    ports:
+      # Host port 5433, not 5432: many machines already run a local Postgres on 5432.
+      - "${PGPORT:-5433}:5432"
+    volumes:
+      # Named volume: data survives `docker compose down`, and `down -v` wipes it.
+      - deskgym-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      # Lets `docker compose up --wait` and CI block until Postgres accepts connections.
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d postgres"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  deskgym-pgdata:

@@ -27,8 +27,9 @@ def _env(name: str, default: str) -> str:
 
 
 # Standard libpq names, so `psql` with the same environment hits the same server.
+# Default port 5433 matches docker-compose.yml and avoids a local Postgres on 5432.
 PG_HOST = _env("PGHOST", "localhost")
-PG_PORT = int(_env("PGPORT", "5432"))
+PG_PORT = int(_env("PGPORT", "5433"))
 PG_USER = _env("PGUSER", "deskgym")
 PG_PASSWORD = _env("PGPASSWORD", "deskgym")
 
