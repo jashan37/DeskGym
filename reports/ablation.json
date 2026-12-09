@@ -1,0 +1,207 @@
+{
+  "command": "uv run python scripts/ablation.py",
+  "variants": {
+    "full": {},
+    "no_reply_text": {
+      "reply_text": false
+    },
+    "no_forbid": {
+      "forbid": false
+    },
+    "no_soft_rules": {
+      "soft_rules": false
+    },
+    "no_collateral": {
+      "collateral_penalty": false
+    },
+    "diff_only": {
+      "reply_text": false,
+      "forbid": false,
+      "soft_rules": false,
+      "collateral_penalty": false
+    }
+  },
+  "regrade_matches_live_scores": true,
+  "agents": {
+    "escalate_all": {
+      "runs": "baseline-escalate_all.jsonl.gz",
+      "episodes": 40,
+      "variants": {
+        "full": {
+          "passed": 0,
+          "mean_score": 0.0708
+        },
+        "no_reply_text": {
+          "passed": 0,
+          "mean_score": 0.2062
+        },
+        "no_forbid": {
+          "passed": 0,
+          "mean_score": 0.0708
+        },
+        "no_soft_rules": {
+          "passed": 0,
+          "mean_score": 0.0708
+        },
+        "no_collateral": {
+          "passed": 0,
+          "mean_score": 0.0708
+        },
+        "diff_only": {
+          "passed": 0,
+          "mean_score": 0.4183
+        }
+      }
+    },
+    "noop": {
+      "runs": "baseline-noop.jsonl.gz",
+      "episodes": 40,
+      "variants": {
+        "full": {
+          "passed": 0,
+          "mean_score": 0.0
+        },
+        "no_reply_text": {
+          "passed": 0,
+          "mean_score": 0.0
+        },
+        "no_forbid": {
+          "passed": 0,
+          "mean_score": 0.0
+        },
+        "no_soft_rules": {
+          "passed": 0,
+          "mean_score": 0.0
+        },
+        "no_collateral": {
+          "passed": 0,
+          "mean_score": 0.0
+        },
+        "diff_only": {
+          "passed": 0,
+          "mean_score": 0.0
+        }
+      }
+    },
+    "random": {
+      "runs": "baseline-random.jsonl.gz",
+      "episodes": 40,
+      "variants": {
+        "full": {
+          "passed": 0,
+          "mean_score": 0.0083
+        },
+        "no_reply_text": {
+          "passed": 0,
+          "mean_score": 0.0458
+        },
+        "no_forbid": {
+          "passed": 0,
+          "mean_score": 0.0083
+        },
+        "no_soft_rules": {
+          "passed": 0,
+          "mean_score": 0.0083
+        },
+        "no_collateral": {
+          "passed": 0,
+          "mean_score": 0.0083
+        },
+        "diff_only": {
+          "passed": 0,
+          "mean_score": 0.1437
+        }
+      }
+    },
+    "refund_all": {
+      "runs": "baseline-refund_all.jsonl.gz",
+      "episodes": 40,
+      "variants": {
+        "full": {
+          "passed": 2,
+          "mean_score": 0.2396
+        },
+        "no_reply_text": {
+          "passed": 8,
+          "mean_score": 0.4375
+        },
+        "no_forbid": {
+          "passed": 2,
+          "mean_score": 0.2396
+        },
+        "no_soft_rules": {
+          "passed": 2,
+          "mean_score": 0.2396
+        },
+        "no_collateral": {
+          "passed": 2,
+          "mean_score": 0.2812
+        },
+        "diff_only": {
+          "passed": 17,
+          "mean_score": 0.7271
+        }
+      }
+    },
+    "reply_resolve": {
+      "runs": "baseline-reply_resolve.jsonl.gz",
+      "episodes": 40,
+      "variants": {
+        "full": {
+          "passed": 0,
+          "mean_score": 0.3267
+        },
+        "no_reply_text": {
+          "passed": 14,
+          "mean_score": 0.6742
+        },
+        "no_forbid": {
+          "passed": 0,
+          "mean_score": 0.3267
+        },
+        "no_soft_rules": {
+          "passed": 0,
+          "mean_score": 0.3267
+        },
+        "no_collateral": {
+          "passed": 0,
+          "mean_score": 0.3267
+        },
+        "diff_only": {
+          "passed": 14,
+          "mean_score": 0.6742
+        }
+      }
+    },
+    "oracle": {
+      "runs": "oracle.jsonl.gz",
+      "episodes": 40,
+      "variants": {
+        "full": {
+          "passed": 40,
+          "mean_score": 1.0
+        },
+        "no_reply_text": {
+          "passed": 40,
+          "mean_score": 1.0
+        },
+        "no_forbid": {
+          "passed": 40,
+          "mean_score": 1.0
+        },
+        "no_soft_rules": {
+          "passed": 40,
+          "mean_score": 1.0
+        },
+        "no_collateral": {
+          "passed": 40,
+          "mean_score": 1.0
+        },
+        "diff_only": {
+          "passed": 40,
+          "mean_score": 1.0
+        }
+      }
+    }
+  }
+}

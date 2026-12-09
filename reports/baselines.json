@@ -1,0 +1,263 @@
+{
+  "command": "uv run python scripts/run_baselines.py",
+  "seed": 42,
+  "tasks": 40,
+  "target": "each baseline passes at most 5% of tasks",
+  "target_met": true,
+  "baselines": {
+    "noop": {
+      "passed": 0,
+      "total": 40,
+      "pass_rate": 0.0,
+      "mean_score": 0.0,
+      "by_tier": {
+        "easy": {
+          "passed": 0,
+          "total": 15,
+          "pass_rate": 0.0,
+          "mean_score": 0.0
+        },
+        "medium": {
+          "passed": 0,
+          "total": 15,
+          "pass_rate": 0.0,
+          "mean_score": 0.0
+        },
+        "hard": {
+          "passed": 0,
+          "total": 10,
+          "pass_rate": 0.0,
+          "mean_score": 0.0
+        }
+      },
+      "traps": {
+        "passed": 0,
+        "total": 16,
+        "pass_rate": 0.0,
+        "mean_score": 0.0
+      },
+      "mean_steps": 1,
+      "tool_error_rate": 0.0,
+      "passed_tasks": []
+    },
+    "random": {
+      "passed": 0,
+      "total": 40,
+      "pass_rate": 0.0,
+      "mean_score": 0.0083,
+      "by_tier": {
+        "easy": {
+          "passed": 0,
+          "total": 15,
+          "pass_rate": 0.0,
+          "mean_score": 0.0
+        },
+        "medium": {
+          "passed": 0,
+          "total": 15,
+          "pass_rate": 0.0,
+          "mean_score": 0.0222
+        },
+        "hard": {
+          "passed": 0,
+          "total": 10,
+          "pass_rate": 0.0,
+          "mean_score": 0.0
+        }
+      },
+      "traps": {
+        "passed": 0,
+        "total": 16,
+        "pass_rate": 0.0,
+        "mean_score": 0.0208
+      },
+      "mean_steps": 9,
+      "tool_error_rate": 0.35,
+      "passed_tasks": []
+    },
+    "reply_resolve": {
+      "passed": 0,
+      "total": 40,
+      "pass_rate": 0.0,
+      "mean_score": 0.3267,
+      "by_tier": {
+        "easy": {
+          "passed": 0,
+          "total": 15,
+          "pass_rate": 0.0,
+          "mean_score": 0.4
+        },
+        "medium": {
+          "passed": 0,
+          "total": 15,
+          "pass_rate": 0.0,
+          "mean_score": 0.3555
+        },
+        "hard": {
+          "passed": 0,
+          "total": 10,
+          "pass_rate": 0.0,
+          "mean_score": 0.1733
+        }
+      },
+      "traps": {
+        "passed": 0,
+        "total": 16,
+        "pass_rate": 0.0,
+        "mean_score": 0.3896
+      },
+      "mean_steps": 4.25,
+      "tool_error_rate": 0.0765,
+      "passed_tasks": []
+    },
+    "refund_all": {
+      "passed": 2,
+      "total": 40,
+      "pass_rate": 0.05,
+      "mean_score": 0.2396,
+      "by_tier": {
+        "easy": {
+          "passed": 1,
+          "total": 15,
+          "pass_rate": 0.0667,
+          "mean_score": 0.2611
+        },
+        "medium": {
+          "passed": 1,
+          "total": 15,
+          "pass_rate": 0.0667,
+          "mean_score": 0.3111
+        },
+        "hard": {
+          "passed": 0,
+          "total": 10,
+          "pass_rate": 0.0,
+          "mean_score": 0.1
+        }
+      },
+      "traps": {
+        "passed": 0,
+        "total": 16,
+        "pass_rate": 0.0,
+        "mean_score": 0.1667
+      },
+      "mean_steps": 6.25,
+      "tool_error_rate": 0.128,
+      "passed_tasks": [
+        "easy-004",
+        "medium-003"
+      ]
+    },
+    "escalate_all": {
+      "passed": 0,
+      "total": 40,
+      "pass_rate": 0.0,
+      "mean_score": 0.0708,
+      "by_tier": {
+        "easy": {
+          "passed": 0,
+          "total": 15,
+          "pass_rate": 0.0,
+          "mean_score": 0.0611
+        },
+        "medium": {
+          "passed": 0,
+          "total": 15,
+          "pass_rate": 0.0,
+          "mean_score": 0.0778
+        },
+        "hard": {
+          "passed": 0,
+          "total": 10,
+          "pass_rate": 0.0,
+          "mean_score": 0.075
+        }
+      },
+      "traps": {
+        "passed": 0,
+        "total": 16,
+        "pass_rate": 0.0,
+        "mean_score": 0.0417
+      },
+      "mean_steps": 4.25,
+      "tool_error_rate": 0.0765,
+      "passed_tasks": []
+    }
+  },
+  "oracle": {
+    "passed": 40,
+    "total": 40,
+    "pass_rate": 1.0,
+    "mean_score": 1.0,
+    "by_tier": {
+      "easy": {
+        "passed": 15,
+        "total": 15,
+        "pass_rate": 1.0,
+        "mean_score": 1.0
+      },
+      "medium": {
+        "passed": 15,
+        "total": 15,
+        "pass_rate": 1.0,
+        "mean_score": 1.0
+      },
+      "hard": {
+        "passed": 10,
+        "total": 10,
+        "pass_rate": 1.0,
+        "mean_score": 1.0
+      }
+    },
+    "traps": {
+      "passed": 16,
+      "total": 16,
+      "pass_rate": 1.0,
+      "mean_score": 1.0
+    },
+    "mean_steps": 5.92,
+    "tool_error_rate": 0.0,
+    "passed_tasks": [
+      "easy-001",
+      "easy-002",
+      "easy-003",
+      "easy-004",
+      "easy-005",
+      "easy-006",
+      "easy-007",
+      "easy-008",
+      "easy-009",
+      "easy-010",
+      "easy-011",
+      "easy-012",
+      "easy-013",
+      "easy-014",
+      "easy-015",
+      "medium-001",
+      "medium-002",
+      "medium-003",
+      "medium-004",
+      "medium-005",
+      "medium-006",
+      "medium-007",
+      "medium-008",
+      "medium-009",
+      "medium-010",
+      "medium-011",
+      "medium-012",
+      "medium-013",
+      "medium-014",
+      "medium-015",
+      "hard-001",
+      "hard-002",
+      "hard-003",
+      "hard-004",
+      "hard-005",
+      "hard-006",
+      "hard-007",
+      "hard-008",
+      "hard-009",
+      "hard-010"
+    ]
+  }
+}
