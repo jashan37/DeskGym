@@ -11,9 +11,11 @@ If it scores below 100%, the task (not the agent) is wrong.
 import argparse
 import json
 import sys
+from random import Random
 from typing import Any
 
 from deskgym.env.episodes import EpisodeManager
+from deskgym.eval.runner import Agent, StepFn
 from deskgym.tasks import Task, load_tasks
 
 
@@ -65,3 +67,15 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
+
+
+def oracle_agent(task: Task) -> Agent:
+    """The oracle in the common agent interface, so it can be run and saved like any agent."""
+
+    def agent(instruction: str, step: StepFn, rng: Random) -> str:
+        for oracle_step in task.oracle:
+            if step(oracle_step.tool, oracle_step.args)["done"]:
+                break
+        return "oracle"
+
+    return agent
