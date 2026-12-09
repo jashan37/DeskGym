@@ -40,6 +40,12 @@ class Change:
             "fields": {k: [_plain(a), _plain(b)] for k, (a, b) in self.fields.items()},
         }
 
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> "Change":
+        """Rebuild a change from a log, so stored episodes can be re-graded offline."""
+        fields = {k: (a, b) for k, (a, b) in data["fields"].items()}
+        return cls(data["table"], data["op"], data["id"], data["row"], fields)
+
 
 def _plain(value: Any) -> Any:
     if isinstance(value, Decimal):
