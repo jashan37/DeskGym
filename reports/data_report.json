@@ -1,0 +1,97 @@
+{
+  "commands": [
+    "uv run python -m deskgym.datagen.generate --seed 42 --db deskgym_template",
+    "uv run python -m deskgym.datagen.validate --db deskgym_template"
+  ],
+  "database": "deskgym_template",
+  "seed": 42,
+  "sim_now": "2026-11-30T12:00:00+05:30",
+  "library_versions": {
+    "faker": "40.69.0",
+    "numpy": "2.5.5"
+  },
+  "generation_time_ms": {
+    "generate": 94.0,
+    "load": 182.4
+  },
+  "checks": {
+    "foreign_keys": {
+      "passed": true,
+      "problems": 0,
+      "examples": []
+    },
+    "order_totals": {
+      "passed": true,
+      "problems": 0,
+      "examples": []
+    },
+    "dates": {
+      "passed": true,
+      "problems": 0,
+      "examples": []
+    },
+    "refund_limits": {
+      "passed": true,
+      "problems": 0,
+      "examples": []
+    },
+    "enums": {
+      "passed": true,
+      "problems": 0,
+      "examples": []
+    },
+    "ticket_order_owner": {
+      "passed": true,
+      "problems": 0,
+      "examples": []
+    }
+  },
+  "row_counts": {
+    "customers": 500,
+    "products": 120,
+    "orders": 2000,
+    "order_items": 6087,
+    "tickets": 300,
+    "ticket_messages": 727,
+    "refunds": 79,
+    "coupons": 40,
+    "escalations": 18,
+    "tool_calls": 0
+  },
+  "tier_mix": {
+    "gold": 0.2,
+    "platinum": 0.05,
+    "standard": 0.75
+  },
+  "customers_with_orders": 381,
+  "order_share_of_top_20pct_customers": 0.667,
+  "late_delivery_rate": 0.0859,
+  "damaged_item_rate": 0.033,
+  "ticket_category_mix": {
+    "account": 0.1,
+    "damaged": 0.15,
+    "delay": 0.25,
+    "other": 0.05,
+    "refund": 0.35,
+    "wrong_item": 0.1
+  },
+  "ticket_status_mix": {
+    "closed": 0.4467,
+    "escalated": 0.06,
+    "open": 0.0833,
+    "pending": 0.04,
+    "resolved": 0.37
+  },
+  "order_status_mix": {
+    "cancelled": 0.0355,
+    "delivered": 0.9225,
+    "placed": 0.007,
+    "returned": 0.021,
+    "shipped": 0.014
+  },
+  "product_price_inr": {
+    "min": 199.0,
+    "median": 999.0,
+    "max": 18099.0
+  }
+}

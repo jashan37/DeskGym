@@ -4,8 +4,8 @@ An RL environment in which LLM agents solve customer-support tickets in a simula
 e-commerce back office. Each episode runs against its own copy of a Postgres database.
 Graders score the agent by inspecting the final database state, not the chat transcript.
 
-> **Status:** Phase 0 (project setup). Data generation, tools, tasks and evaluation
-> come in later phases. No results have been produced yet.
+> **Status:** Phase 1 (schema, seeded data generator, validator). Tools, tasks and
+> evaluation come in later phases. No agent results have been produced yet.
 
 ## Requirements
 
@@ -18,6 +18,8 @@ Graders score the agent by inspecting the final database state, not the chat tra
 | --- | --- |
 | Install dependencies into `.venv` | `uv sync` |
 | Start Postgres 16 (localhost:5433) and wait until healthy | `docker compose up -d --wait` |
+| Build the seed-42 template database `deskgym_template` | `uv run python -m deskgym.datagen.generate` |
+| Validate it and write `reports/data_report.json` | `uv run python -m deskgym.datagen.validate` |
 | Run the tests (Postgres must be up) | `uv run pytest` |
 | Lint and check formatting | `uv run ruff check . && uv run ruff format --check .` |
 | Auto-format | `uv run ruff format .` |
@@ -46,6 +48,25 @@ set -a; source .env; set +a
   `SIM_NOW = 2026-11-30T12:00:00+05:30`, and a default seed of `42`.
 - `tests/test_no_wall_clock.py` fails if simulation code reads the real clock
   (for example `datetime.now()` in Python or `now()` in SQL).
+
+## Synthetic data
+
+`deskgym/datagen/generate.py` builds 500 customers, 120 products, 2,000 orders and 300
+support tickets from one seed. Ticket text is filled from templates that point at the
+customer's real order ids. The loader bulk-inserts with `COPY` into `deskgym_template`,
+which every episode will clone.
+
+`deskgym/datagen/validate.py` checks foreign keys, order totals, date order, refund
+limits, enum values and ticket/order ownership. It then writes
+[`reports/data_report.json`](reports/data_report.json): row counts, tier mix, order
+concentration, late-delivery and damaged-item rates, ticket mix and generation time.
+That file names the exact commands that produced it.
+
+Determinism is tested in three ways:
+- two seed-42 builds give the same SHA-256 over a canonical dump of every table, and
+  seed 43 gives a different one
+- rows read back from Postgres hash the same as the in-memory rows
+- generating under two different `PYTHONHASHSEED` values gives identical data
 
 ## Repository layout
 
