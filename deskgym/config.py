@@ -7,6 +7,7 @@ on every run and every machine. tests/test_no_wall_clock.py enforces this.
 
 import os
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 
 from psycopg.conninfo import make_conninfo
 
@@ -49,3 +50,16 @@ def conninfo(dbname: str) -> str:
 
 # --- Episode limits ------------------------------------------------------------
 MAX_STEPS = 25  # every tool call counts, including failed ones
+
+# --- Business limits -----------------------------------------------------------
+# Shared by the data generator (historical rows obey them) and, from Phase 2,
+# by the tools (H2) and the policy grader (P1, P3).
+REFUND_APPROVAL_LIMIT_INR = Decimal("5000.00")
+REFUND_WINDOW_DAYS = 30
+COUPON_COOLDOWN_DAYS = 30
+# tier -> (max percent, max discount in INR)
+COUPON_CAPS = {
+    "standard": (10, Decimal("500.00")),
+    "gold": (10, Decimal("500.00")),
+    "platinum": (20, Decimal("1000.00")),
+}

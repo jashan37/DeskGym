@@ -3,7 +3,13 @@ from collections.abc import Callable, Iterator
 
 import pytest
 
+from deskgym.datagen.generate import build, generate
 from deskgym.db import admin
+from deskgym.db.tables import Dataset
+
+
+def _scratch_name() -> str:
+    return f"deskgym_test_{uuid.uuid4().hex[:8]}"
 
 
 @pytest.fixture
@@ -12,7 +18,7 @@ def make_scratch_db() -> Iterator[Callable[[], str]]:
     names: list[str] = []
 
     def make() -> str:
-        name = f"deskgym_test_{uuid.uuid4().hex[:8]}"
+        name = _scratch_name()
         admin.create_database(name)
         names.append(name)
         return name
@@ -20,3 +26,18 @@ def make_scratch_db() -> Iterator[Callable[[], str]]:
     yield make
     for name in names:
         admin.drop_database(name)
+
+
+@pytest.fixture(scope="session")
+def dataset42() -> Dataset:
+    """In-memory seed-42 data. Shared, so tests that mutate it must deepcopy first."""
+    return generate(42)
+
+
+@pytest.fixture(scope="session")
+def seed42_db() -> Iterator[str]:
+    """A database built from seed 42, shared by the whole session. Treat as read-only."""
+    name = _scratch_name()
+    build(42, name)
+    yield name
+    admin.drop_database(name)
