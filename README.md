@@ -4,7 +4,8 @@ An RL environment in which LLM agents solve customer-support tickets in a simula
 e-commerce back office. Each episode runs against its own copy of a Postgres database.
 Graders score the agent by inspecting the final database state, not the chat transcript.
 
-> **Status:** Phase 5 (baselines and grader ablation). LLM evaluation comes in later phases.
+> **Status:** Phase 6 (LLM agent runner). No LLM results yet: the paid pilot runs once
+> its cost estimate is approved.
 > No LLM agent results have been produced yet.
 
 ## Requirements
@@ -28,6 +29,9 @@ Graders score the agent by inspecting the final database state, not the chat tra
 | Run baselines and oracle, writing `reports/baselines.json` and `reports/runs/` | `uv run python scripts/run_baselines.py` |
 | Re-grade saved runs with grader layers off, writing `reports/ablation.json` | `uv run python scripts/ablation.py` |
 | Benchmark 1/4/8 parallel episodes, writing `reports/bench_parallel.json` | `uv run python scripts/bench_parallel.py` |
+| Check the LLM loop for free: a mock LLM replays every oracle | `uv run python -m deskgym.eval.run_eval --provider mock --models mock-oracle --tasks all --yes` |
+| Estimate an LLM run's tokens and cost (no API calls), writing `reports/cost_estimate_<run>.json` | `uv run python -m deskgym.eval.run_eval --models claude-opus-5-5 --tasks pilot` |
+| Run it (paid, resumable, stops at the spend cap) | `uv run --env-file .env python -m deskgym.eval.run_eval --models claude-opus-5-5 --tasks pilot --yes --max-cost-usd 5` |
 | Run the tests (Postgres must be up) | `uv run pytest` |
 | Lint and check formatting | `uv run ruff check . && uv run ruff format --check .` |
 | Auto-format | `uv run ruff format .` |
@@ -49,6 +53,13 @@ set -a; source .env; set +a
 ```
 
 `.env` is git-ignored. API keys must never be committed.
+
+LLM runs read `LLM_PROVIDER` (`anthropic` by default, or `openai_compatible` for any
+`/chat/completions` server), `LLM_MODEL`, `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_EFFORT`
+(default `medium`), `LLM_MAX_TOKENS` (per call, default 16000) and `LLM_TOKEN_BUDGET`
+(per episode, default 500000). For Anthropic, an empty `LLM_API_KEY` falls back to
+`ANTHROPIC_API_KEY` or an `ant auth login` profile. `uv run --env-file .env ...` loads
+the file for one command.
 
 ## Determinism
 
@@ -239,6 +250,36 @@ snapshot 3.47×. These are single runs on Postgres 16 in Docker Desktop on an 8-
 where file-system timings vary a lot between runs, so treat them as indicative. The oracle
 has no thinking time, so this measures only the environment's own overhead. Source:
 [`reports/bench_parallel.json`](reports/bench_parallel.json).
+
+## LLM agent
+
+[`deskgym/agents/llm_agent.py`](deskgym/agents/llm_agent.py) gives the model `POLICY.md`
+plus a short note on how to work as its system prompt, and the 13 tools through native
+tool calling. One manual loop runs until one of these happens:
+
+- the agent calls `finish`;
+- the 25-step limit ends the episode;
+- the per-episode token budget runs out;
+- the model replies without a tool call;
+- a turn is cut off or refused (its tool calls are never run);
+- the API fails.
+
+The runner then grades the database the episode left behind.
+
+[`deskgym/eval/run_eval.py`](deskgym/eval/run_eval.py) runs models × tasks × trials on a
+thread pool. Each finished episode is appended to `reports/runs/<run_id>.jsonl` straight
+away, so a stopped run resumes where it left off. Every step carries its model, task,
+trial, tool, args, observation, tokens and latency. Episodes that fail on API errors go to
+a separate log and are retried.
+
+Spending is guarded. Paid providers run only with `--yes`. Without it, the runner writes a
+token and cost estimate to `reports/cost_estimate_<run>.json` and stops. Before a pilot
+exists, the estimate replays each oracle through the real loop and states its
+assumptions; afterwards it uses the pilot's measured usage. `--max-cost-usd` starts no new
+episode past a spend cap.
+
+The pilot is 5 fixed tasks (2 easy, 2 medium, 1 hard, drawn with seed 42) × 1 trial per
+model. Results: TBD.
 
 ## Repository layout
 
