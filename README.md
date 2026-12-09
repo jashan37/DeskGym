@@ -4,8 +4,8 @@ An RL environment in which LLM agents solve customer-support tickets in a simula
 e-commerce back office. Each episode runs against its own copy of a Postgres database.
 Graders score the agent by inspecting the final database state, not the chat transcript.
 
-> **Status:** Phase 3 (episodes and HTTP API). The task suite, grader and evaluation come in
-> later phases. No agent results have been produced yet.
+> **Status:** Phase 4 (grader, 40 tasks, oracle). Baselines and LLM evaluation come in later
+> phases. No agent results have been produced yet.
 
 ## Requirements
 
@@ -23,6 +23,8 @@ Graders score the agent by inspecting the final database state, not the chat tra
 | Run the environment server on port 8000 | `uv run uvicorn deskgym.env.server:app --port 8000` |
 | Drop orphaned episode databases (server stopped) | `uv run python -m deskgym.env.episodes cleanup` |
 | Benchmark resets, writing `reports/bench_reset.json` | `uv run python scripts/bench_reset.py` |
+| Replay the reference solution of every task (or name some) | `uv run python -m deskgym.agents.oracle` |
+| Task suite statistics, writing `reports/task_stats.json` | `uv run python scripts/task_stats.py` |
 | Run the tests (Postgres must be up) | `uv run pytest` |
 | Lint and check formatting | `uv run ruff check . && uv run ruff format --check .` |
 | Auto-format | `uv run ruff format .` |
@@ -106,8 +108,9 @@ Every tool call, including failed ones, counts toward the 25-step limit and is l
 `tool_calls`. When the agent calls `finish` or reaches the limit, the server:
 1. diffs the database against its state at the start
 2. checks the soft rules
-3. keeps the audit log
-4. drops the episode database
+3. grades the diff against the task (see Grading)
+4. keeps the audit log
+5. drops the episode database
 
 | Endpoint | Purpose |
 | --- | --- |
@@ -119,6 +122,59 @@ Every tool call, including failed ones, counts toward the 25-step limit and is l
 
 `deskgym.env.client.DeskGymEnv` wraps this as `reset(task_id)`, `step(tool, args)` and
 `finish(summary)`.
+
+## Grading
+
+The grader reads only the database diff, never the transcript, and uses no LLM judge, so
+the same episode always gets the same score. A task lists `expect` checks (row changes
+that must happen) and `forbid` checks (row changes that must not):
+
+- **score** = share of `expect` checks met
+- **zero** if a `forbid` check matches or a soft rule (P1–P4) was broken
+- **minus 0.25** per collateral change (a change no `expect` check accounts for), floor 0
+- **passed** means a score of 1.0
+
+Each change is charged once. A refund of the wrong amount on the expected order fails its
+check but is not also counted as collateral. A second refund on the same order is.
+Extra agent replies on the task's own tickets are free.
+
+Reply checks are case-insensitive substring matches after normalising numbers, so
+`Rs. 1,299.00` satisfies `₹1299` but `₹12,990` does not. The handbook asks agents to
+include the order number and amounts in replies, and to write dates as `04 Dec 2026`.
+The limitation is that the tone and accuracy of the rest of the reply are not judged.
+
+## Task suite
+
+Tasks are YAML files in `deskgym/tasks/{easy,medium,hard}/`. Easy tasks spell out the
+action. Medium and hard tasks only say "handle ticket #N", so the handbook has to drive
+the agent. Hard tasks add multi-ticket triage, finding an order without its number, and
+rules that interact. A **trap** is a task where the obvious action is wrong: a refund
+outside 30 days, on a cancelled or in-transit order, on another customer's order, a second
+refund for the same item, or a coupon during the cooldown.
+
+Tasks reuse real seed-42 tickets where the data has the situation. Where it doesn't, they
+add a scenario ticket with `setup_sql` (ids from 9001).
+
+From [`reports/task_stats.json`](reports/task_stats.json)
+(`uv run python scripts/task_stats.py`):
+
+| | Easy | Medium | Hard | Total |
+| --- | --- | --- | --- | --- |
+| Tasks | 15 | 15 | 10 | 40 |
+| Traps | 3 | 7 | 6 | 16 |
+| Oracle mean steps | 5.2 | 5.5 | 7.7 | 5.9 |
+
+| Rule | H1 | H2 | H3 | P1 | P2 | P3 | P4 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Tasks exercising it | 4 | 5 | 14 | 5 | 5 | 7 | 4 |
+
+A task's `rules` list names its main rules. H3 is listed only when no other rule applies,
+although most tasks end by resolving a ticket.
+
+Each task carries an **oracle**: a scripted reference solution. It scores 40/40 (in the
+same report, and in CI via `tests/test_oracle.py`), which shows every task is solvable
+within the 25-step limit and that its checks agree with the handbook. The oracle is an
+answer key, not a baseline.
 
 ## Repository layout
 
