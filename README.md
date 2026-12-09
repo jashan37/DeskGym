@@ -4,7 +4,7 @@ An RL environment in which LLM agents solve customer-support tickets in a simula
 e-commerce back office. Each episode runs against its own copy of a Postgres database.
 Graders score the agent by inspecting the final database state, not the chat transcript.
 
-> **Status:** Phase 2 (tools and business rules). Episodes, tasks and evaluation come in
+> **Status:** Phase 3 (episodes and HTTP API). The task suite, grader and evaluation come in
 > later phases. No agent results have been produced yet.
 
 ## Requirements
@@ -20,6 +20,9 @@ Graders score the agent by inspecting the final database state, not the chat tra
 | Start Postgres 16 (localhost:5433) and wait until healthy | `docker compose up -d --wait` |
 | Build the seed-42 template database `deskgym_template` | `uv run python -m deskgym.datagen.generate` |
 | Validate it and write `reports/data_report.json` | `uv run python -m deskgym.datagen.validate` |
+| Run the environment server on port 8000 | `uv run uvicorn deskgym.env.server:app --port 8000` |
+| Drop orphaned episode databases (server stopped) | `uv run python -m deskgym.env.episodes cleanup` |
+| Benchmark resets, writing `reports/bench_reset.json` | `uv run python scripts/bench_reset.py` |
 | Run the tests (Postgres must be up) | `uv run pytest` |
 | Lint and check formatting | `uv run ruff check . && uv run ruff format --check .` |
 | Auto-format | `uv run ruff format .` |
@@ -87,6 +90,35 @@ The rules are written for the agent in [`POLICY.md`](POLICY.md):
   staying with the ticket's customer. [`deskgym/env/policy.py`](deskgym/env/policy.py) finds
   breaches in the row-level diff between the database before and after an episode
   ([`deskgym/grading/diff.py`](deskgym/grading/diff.py)).
+
+## Episodes and API
+
+Every episode runs in its own database, created with
+`CREATE DATABASE ep_<id> TEMPLATE deskgym_template`:
+
+- Copying the template's files is much faster than regenerating the data.
+  [`reports/bench_reset.json`](reports/bench_reset.json) has the measured times and the
+  command that produced them.
+- Episodes are isolated from each other.
+- The task's `setup_sql` runs on the copy before the agent starts.
+
+Every tool call, including failed ones, counts toward the 25-step limit and is logged to
+`tool_calls`. When the agent calls `finish` or reaches the limit, the server:
+1. diffs the database against its state at the start
+2. checks the soft rules
+3. keeps the audit log
+4. drops the episode database
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /tasks`, `GET /tasks/{id}` | Public task info (never the grading spec) |
+| `POST /episodes {task_id}` | Start: instruction, tool schemas, step limit |
+| `POST /episodes/{id}/step {tool, args}` | One tool call: observation, step, done |
+| `POST /episodes/{id}/finish {summary}` | End and grade |
+| `GET /episodes/{id}/trajectory` | Every logged step |
+
+`deskgym.env.client.DeskGymEnv` wraps this as `reset(task_id)`, `step(tool, args)` and
+`finish(summary)`.
 
 ## Repository layout
 
