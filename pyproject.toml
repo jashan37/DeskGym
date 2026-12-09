@@ -3,7 +3,10 @@ name = "deskgym"
 version = "0.1.0"
 description = "RL environment where LLM agents solve customer-support tickets in a simulated e-commerce back office."
 requires-python = ">=3.12,<3.13"
-dependencies = []
+dependencies = [
+    "psycopg[binary]>=3.2",
+    "sqlalchemy>=2.0",
+]
 
 [dependency-groups]
 dev = [
