@@ -1,8 +1,10 @@
 """Run an agent over tasks and keep every episode.
 
-An agent is a function `agent(instruction, step, rng) -> summary`. It calls
+An agent is a function `agent(instruction, step, rng)`. It calls
 `step(tool, args)` for each action and gets {"observation", "step", "done"}
-back, exactly what the HTTP API returns. Baselines, the oracle and the LLM
+back, exactly what the HTTP API returns. It returns a summary string, or
+{"summary", "meta"} to attach its own data to the record (the LLM agent's
+token usage and cost). Baselines, the oracle and the LLM
 agent all run through run_episode, so they are graded and logged the same way.
 
 Runs are saved as gzipped JSON lines, one episode per line, with everything
@@ -21,7 +23,7 @@ from deskgym.env.episodes import EpisodeManager, EpisodeOver
 from deskgym.tasks import Task
 
 StepFn = Callable[[str, Any], dict[str, Any]]
-Agent = Callable[[str, StepFn, random.Random], str]
+Agent = Callable[[str, StepFn, random.Random], "str | dict[str, Any]"]
 
 
 def task_rng(seed: int, task_id: str) -> random.Random:
@@ -38,14 +40,18 @@ def run_episode(
     def step(tool: str, args: Any) -> dict[str, Any]:
         return manager.step(episode.id, tool, args)
 
-    summary = ""
+    summary, meta = "", None
     try:
-        summary = agent(task.instruction, step, task_rng(seed, task.id)) or ""
+        out = agent(task.instruction, step, task_rng(seed, task.id))
+        if isinstance(out, dict):
+            summary, meta = out.get("summary", ""), out.get("meta")
+        else:
+            summary = out or ""
     except EpisodeOver:
         pass  # the agent stepped past the limit; the episode already ended and was graded
     finally:
         result = manager.finish(episode.id, summary)
-    return {
+    record = {
         "agent": agent_name,
         "seed": seed,
         "task_id": task.id,
@@ -55,6 +61,9 @@ def run_episode(
         **{k: v for k, v in result.items() if k not in ("episode_id", "task_id")},
         "trajectory": manager.trajectory(episode.id)["steps"],
     }
+    if meta is not None:
+        record["agent_meta"] = meta
+    return record
 
 
 def run_suite(
