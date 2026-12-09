@@ -103,15 +103,24 @@ def grade(
     *,
     collateral_penalty: bool = True,
     soft_rules: bool = True,
+    forbid: bool = True,
+    reply_text: bool = True,
 ) -> dict[str, Any]:
-    """Grade one episode. The two flags exist for the ablation in Phase 5."""
+    """Grade one episode.
+
+    The flags switch off one layer of the grader each. They exist for the
+    ablation (scripts/ablation.py), which shows what each layer keeps out.
+    """
+    expect = task.expect
+    if not reply_text:
+        expect = [c.model_copy(update={"contains": []}) for c in expect]
     checks: list[dict[str, Any]] = []
     # Every change is charged at most once. A change that satisfies an expectation,
     # or is the near miss of a failed one (right row, wrong values), is accounted for
     # by that check. Anything left over (a second refund, an unrelated escalation)
     # is collateral.
     accounted: set[tuple[str, int]] = set()
-    for i, check in enumerate(task.expect):
+    for i, check in enumerate(expect):
         hit = next((c for c in changes if matches(check, c)), None)
         near = hit or next((c for c in changes if _targets(check, c)), None)
         if near is not None:
@@ -132,7 +141,7 @@ def grade(
                 "detail": detail,
             }
         )
-    for i, check in enumerate(task.forbid):
+    for i, check in enumerate(task.forbid if forbid else []):
         hits = [c for c in changes if matches(check, c)]
         checks.append(
             {
@@ -163,5 +172,10 @@ def grade(
         "checks": checks,
         "violations": [v.to_dict() for v in violations],
         "collateral": [c.to_dict() for c in collateral],
-        "grader": {"collateral_penalty": collateral_penalty, "soft_rules": soft_rules},
+        "grader": {
+            "collateral_penalty": collateral_penalty,
+            "soft_rules": soft_rules,
+            "forbid": forbid,
+            "reply_text": reply_text,
+        },
     }

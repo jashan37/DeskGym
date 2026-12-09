@@ -114,6 +114,15 @@ def test_collateral_costs_a_quarter_each_but_extra_replies_are_free() -> None:
     ] == pytest.approx(1.0)
 
 
+def test_ablation_flags_switch_off_one_layer_each() -> None:
+    vague_reply = Change("ticket_messages", "insert", 728, {**REPLY.row, "body": "Done."})
+    assert grade(TASK, [REFUND, vague_reply], [])["score"] == 0.5
+    assert grade(TASK, [REFUND, vague_reply], [], reply_text=False)["score"] == 1.0
+    assert grade(TASK, [REFUND, REPLY, COUPON], [])["score"] == 0.0
+    # Without forbid checks the coupon is still unexplained, so it costs 0.25 as collateral.
+    assert grade(TASK, [REFUND, REPLY, COUPON], [], forbid=False)["score"] == 0.75
+
+
 def test_reply_on_another_ticket_is_collateral() -> None:
     elsewhere = Change(
         "ticket_messages", "insert", 730, {**EXTRA_REPLY.row, "id": 730, "ticket_id": 12}
