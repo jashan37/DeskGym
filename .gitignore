@@ -1,0 +1,20 @@
+# Secrets: API keys and local overrides live here, never in git.
+.env
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+
+# Raw run logs are large; the gzipped copies (*.jsonl.gz) are committed as evidence.
+reports/runs/*.jsonl
+
+# OS / editor noise
+.DS_Store
+.idea/
+.vscode/
