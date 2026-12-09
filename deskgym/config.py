@@ -8,8 +8,12 @@ on every run and every machine. tests/test_no_wall_clock.py enforces this.
 import os
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
+from pathlib import Path
 
 from psycopg.conninfo import make_conninfo
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+REPORTS_DIR = REPO_ROOT / "reports"  # every README number comes from a file here
 
 # --- Simulation clock -------------------------------------------------------
 # A fixed offset instead of a tz database zone: India has no DST, and a fixed

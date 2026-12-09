@@ -24,6 +24,7 @@ from faker import Faker
 from psycopg import sql
 
 from deskgym import config
+from deskgym.datagen.validate import failed_checks, validate
 from deskgym.db import admin
 from deskgym.db.tables import TABLES, Dataset, Row, inr
 
@@ -759,6 +760,10 @@ def build(seed: int = config.SEED, dbname: str = config.TEMPLATE_DB) -> Row:
     started = time.perf_counter()
     dataset = generate(seed)
     generated = time.perf_counter()
+    # Fail before touching the database if the generator produced bad rows.
+    failures = failed_checks(validate(dataset))
+    if failures:
+        raise ValueError(f"seed {seed} produced data that fails checks: {failures}")
     load(dataset, dbname)
     loaded = time.perf_counter()
     info = {
