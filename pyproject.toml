@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "RL environment where LLM agents solve customer-support tickets in a simulated e-commerce back office."
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "anthropic>=2.18.0",
     # Exact pin: Faker output changes between releases, which would change the seed-42 data.
     "faker==40.69.0",
     "fastapi>=0.166.0",
@@ -38,7 +39,3 @@ select = ["E", "W", "F", "I", "B", "UP", "SIM", "DTZ"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra"
-filterwarnings = [
-    # Starlette's TestClient wants httpx2; httpx is what the real client uses, so keep it.
-    "ignore:Using `httpx` with `starlette.testclient` is deprecated",
-]

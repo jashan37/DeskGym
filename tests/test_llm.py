@@ -1,0 +1,194 @@
+"""The LLM adapters, without a network: fake SDK client, fake HTTP transport."""
+
+import json
+from types import SimpleNamespace
+
+import httpx
+import pytest
+
+from deskgym.agents.llm import (
+    AnthropicLLM,
+    MockLLM,
+    OpenAICompatibleLLM,
+    ToolResult,
+    Usage,
+    make_client,
+)
+
+
+def test_cost_uses_the_price_table() -> None:
+    million = Usage(1_000_000, 1_000_000, 1_000_000, 1_000_000)
+    # Opus 5.5: $4 in, $20 out, $0.20 cache read, $5 cache write (1.25x input)
+    assert million.cost_usd("claude-opus-5-5") == pytest.approx(29.2)
+    assert million.total == 4_000_000
+    assert Usage(output_tokens=10).cost_usd("some-local-model") is None
+
+
+def test_unknown_provider_and_missing_base_url_fail_early() -> None:
+    with pytest.raises(ValueError):
+        make_client("nope", "m")
+    with pytest.raises(ValueError):
+        make_client("openai_compatible", "m", base_url="")
+
+
+# --- Anthropic ----------------------------------------------------------------------------
+class FakeMessages:
+    def __init__(self, responses):
+        self.responses = list(responses)
+        self.requests = []
+
+    def create(self, **kwargs):
+        # Copy messages: the adapter keeps appending to the same list afterwards.
+        self.requests.append({**kwargs, "messages": list(kwargs["messages"])})
+        return self.responses.pop(0)
+
+
+def _block(**kw):
+    return SimpleNamespace(**kw)
+
+
+def _response(content, stop, model="claude-opus-5-5"):
+    usage = SimpleNamespace(
+        input_tokens=10, output_tokens=5, cache_read_input_tokens=100, cache_creation_input_tokens=7
+    )
+    return SimpleNamespace(content=content, stop_reason=stop, usage=usage, model=model)
+
+
+TOOLS = [
+    {"name": "get_order", "description": "Look up an order.", "parameters": {"type": "object"}}
+]
+
+
+def test_anthropic_request_shape_and_tool_round_trip() -> None:
+    thinking = _block(type="thinking", thinking="", signature="sig")
+    call = _block(type="tool_use", id="tu_1", name="get_order", input={"order_id": 7})
+    fake = FakeMessages(
+        [
+            _response([thinking, call], "tool_use"),
+            _response([_block(type="text", text="All done.")], "end_turn"),
+        ]
+    )
+    llm = AnthropicLLM("claude-opus-5-5", effort="medium", client=SimpleNamespace(messages=fake))
+    chat = llm.start("SYSTEM", TOOLS, "Handle ticket 1")
+
+    turn = chat.send()
+    assert turn.stop == "tool_use" and turn.calls[0].args == {"order_id": 7}
+    assert turn.usage == Usage(10, 5, 100, 7)
+    first = fake.requests[0]
+    assert first["system"][0]["cache_control"] == {"type": "ephemeral"}  # shared prefix
+    assert first["cache_control"] == {"type": "ephemeral"}  # rolling history
+    assert first["output_config"] == {"effort": "medium"}
+    assert first["tools"][0]["input_schema"] == {"type": "object"}
+
+    chat.add_results([ToolResult("tu_1", '{"error": "x"}', is_error=True)])
+    assert chat.send().text == "All done."
+    history = fake.requests[1]["messages"]
+    # The assistant turn goes back unchanged (thinking block included) ...
+    assert history[1] == {"role": "assistant", "content": [thinking, call]}
+    # ... and the results go back in one user message.
+    assert history[2] == {
+        "role": "user",
+        "content": [
+            {
+                "type": "tool_result",
+                "tool_use_id": "tu_1",
+                "content": '{"error": "x"}',
+                "is_error": True,
+            }
+        ],
+    }
+
+
+def test_anthropic_effort_none_sends_no_output_config() -> None:
+    fake = FakeMessages([_response([_block(type="text", text="hi")], "end_turn")])
+    AnthropicLLM("m", effort="none", client=SimpleNamespace(messages=fake)).start(
+        "S", TOOLS, "U"
+    ).send()
+    assert "output_config" not in fake.requests[0]
+
+
+def test_anthropic_maps_unexpected_stop_reasons_to_other() -> None:
+    fake = FakeMessages([_response([], "pause_turn")])
+    turn = AnthropicLLM("m", client=SimpleNamespace(messages=fake)).start("S", TOOLS, "U").send()
+    assert turn.stop == "other"
+
+
+# --- OpenAI-compatible --------------------------------------------------------------------
+def test_openai_compatible_round_trip() -> None:
+    bodies = []
+    replies = [
+        {
+            "model": "local-7b",
+            "choices": [
+                {
+                    "finish_reason": "tool_calls",
+                    "message": {
+                        "role": "assistant",
+                        "content": None,
+                        "tool_calls": [
+                            {
+                                "id": "c1",
+                                "type": "function",
+                                "function": {"name": "get_order", "arguments": '{"order_id": 7}'},
+                            },
+                            {
+                                "id": "c2",
+                                "type": "function",
+                                "function": {"name": "get_order", "arguments": "{bad json"},
+                            },
+                        ],
+                    },
+                }
+            ],
+            "usage": {"prompt_tokens": 50, "completion_tokens": 9},
+        },
+        {
+            "model": "local-7b",
+            "choices": [
+                {"finish_reason": "stop", "message": {"role": "assistant", "content": "Done."}}
+            ],
+        },
+    ]
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        bodies.append(json.loads(request.content))
+        return httpx.Response(200, json=replies[len(bodies) - 1])
+
+    http = httpx.Client(base_url="http://llm.test/v1", transport=httpx.MockTransport(handler))
+    chat = OpenAICompatibleLLM("local-7b", "", http=http).start("SYSTEM", TOOLS, "U")
+    turn = chat.send()
+    assert turn.stop == "tool_use" and turn.usage == Usage(50, 9)
+    assert turn.calls[0].args == {"order_id": 7}
+    assert turn.calls[1].args == "{bad json"  # passed on, so the tool layer reports it
+    assert bodies[0]["tools"][0] == {"type": "function", "function": TOOLS[0]}
+
+    chat.add_results([ToolResult("c1", "{}"), ToolResult("c2", '{"error": "invalid_args"}', True)])
+    assert chat.send().stop == "end_turn"
+    sent = bodies[1]["messages"]
+    assert [m["role"] for m in sent] == ["system", "user", "assistant", "tool", "tool"]
+    assert sent[4] == {"role": "tool", "tool_call_id": "c2", "content": '{"error": "invalid_args"}'}
+
+
+def test_openai_compatible_http_error_becomes_llm_error() -> None:
+    from deskgym.agents.llm import LLMError
+
+    http = httpx.Client(
+        base_url="http://llm.test/v1",
+        transport=httpx.MockTransport(lambda r: httpx.Response(503, text="overloaded")),
+    )
+    with pytest.raises(LLMError) as exc:
+        OpenAICompatibleLLM("m", "", http=http).start("S", TOOLS, "U").send()
+    assert exc.value.kind == "http_503"
+
+
+# --- Mock ---------------------------------------------------------------------------------
+def test_mock_usage_looks_like_a_cached_loop() -> None:
+    mock = MockLLM.from_steps([("get_order", {"order_id": 1})], chars_per_token=1)
+    chat = mock.start("S" * 100, [], "U" * 10)  # 100 + len("[]") + 10 = 112 chars
+    first = chat.send().usage
+    assert first.cache_read_tokens == 0 and first.cache_write_tokens == 112
+    chat.add_results([ToolResult("call_1_0", "R" * 50)])
+    second = chat.send().usage
+    assert second.cache_read_tokens == 112  # reads what the first turn wrote
+    assert second.cache_write_tokens == first.output_tokens + 50  # its call + the result
+    assert mock.instructions == ["U" * 10]

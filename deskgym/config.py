@@ -77,3 +77,19 @@ COUPON_CAPS = {
     "gold": (10, Decimal("500.00")),
     "platinum": (20, Decimal("1000.00")),
 }
+
+# --- LLM access (Phase 6) --------------------------------------------------------
+# Read from the environment, e.g. `uv run --env-file .env ...`. The key is passed
+# to the provider and never logged or written to a report.
+LLM_PROVIDER = _env("LLM_PROVIDER", "anthropic")  # anthropic | openai_compatible | mock
+LLM_MODEL = _env("LLM_MODEL", "claude-opus-5-5")
+LLM_BASE_URL = _env("LLM_BASE_URL", "")
+LLM_API_KEY = _env("LLM_API_KEY", "")
+# Claude Opus 5.5 defaults to "medium" effort; set it explicitly so runs say what they used.
+# Set LLM_EFFORT=none for models that take no effort setting.
+LLM_EFFORT = _env("LLM_EFFORT", "medium")
+LLM_MAX_TOKENS = int(_env("LLM_MAX_TOKENS", "16000"))
+# Per-episode cap on tokens read and written (cached included). A 25-step episode with
+# large observations re-reads ~10K tokens of history per turn, so 500K only stops a
+# runaway (e.g. very long thinking), not a normal episode.
+LLM_TOKEN_BUDGET = int(_env("LLM_TOKEN_BUDGET", "500000"))
