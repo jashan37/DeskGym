@@ -6,9 +6,13 @@ requires-python = ">=3.12,<3.13"
 dependencies = [
     # Exact pin: Faker output changes between releases, which would change the seed-42 data.
     "faker==40.69.0",
+    "fastapi>=0.166.0",
+    "httpx>=0.29.0",
     "numpy>=2.5.5",
     "psycopg[binary]>=3.2",
     "pydantic>=2.14.4",
+    "pyyaml>=6.0.4",
+    "uvicorn>=0.56.0",
 ]
 
 [dependency-groups]

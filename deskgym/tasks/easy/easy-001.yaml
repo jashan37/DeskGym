@@ -1,0 +1,11 @@
+id: easy-001
+tier: easy
+rules: [H3]
+instruction: |
+  Ticket #274: the customer asks how to remove an old delivery address.
+  Reply telling them to open Account > Addresses and tap Delete next to the
+  address, then resolve the ticket.
+ticket_ids: [274]
+expect:
+  - {table: ticket_messages, op: insert, where: {ticket_id: 274, author: agent}, contains: ["Addresses", "Delete"]}
+  - {table: tickets, op: update, where: {id: 274}, fields: {status: resolved}}
