@@ -14,10 +14,14 @@ def connect(dbname: str, *, autocommit: bool = False) -> psycopg.Connection:
     return psycopg.connect(config.conninfo(dbname), autocommit=autocommit)
 
 
-def create_database(name: str) -> None:
+def create_database(name: str, template: str | None = None) -> None:
+    """Create an empty database, or a file-level copy of `template` (fast: no re-insert)."""
+    query = sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name))
+    if template is not None:
+        query += sql.SQL(" TEMPLATE {}").format(sql.Identifier(template))
     # CREATE DATABASE cannot run inside a transaction, hence autocommit.
     with connect(config.ADMIN_DB, autocommit=True) as conn:
-        conn.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
+        conn.execute(query)
 
 
 def drop_database(name: str) -> None:

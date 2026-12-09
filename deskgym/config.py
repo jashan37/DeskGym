@@ -21,6 +21,16 @@ REPORTS_DIR = REPO_ROOT / "reports"  # every README number comes from a file her
 IST = timezone(timedelta(hours=5, minutes=30), name="IST")
 SIM_NOW = datetime(2026, 11, 30, 12, 0, 0, tzinfo=IST)
 
+
+def calendar_days(earlier: datetime, later: datetime = SIM_NOW) -> int:
+    """Whole calendar days from `earlier` to `later`, counted on the IST calendar.
+
+    Tools (days_since_delivery) and policy checks (30-day windows) both use this,
+    so "day 30" means the same thing to the agent and to the grader.
+    """
+    return (later.astimezone(IST).date() - earlier.astimezone(IST).date()).days
+
+
 # --- Randomness --------------------------------------------------------------
 SEED = 42
 

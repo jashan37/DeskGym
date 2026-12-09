@@ -8,6 +8,7 @@ dependencies = [
     "faker==40.69.0",
     "numpy>=2.5.5",
     "psycopg[binary]>=3.2",
+    "pydantic>=2.14.4",
 ]
 
 [dependency-groups]

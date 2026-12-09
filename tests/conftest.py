@@ -1,6 +1,7 @@
 import uuid
 from collections.abc import Callable, Iterator
 
+import psycopg
 import pytest
 
 from deskgym.datagen.generate import build, generate
@@ -41,3 +42,15 @@ def seed42_db() -> Iterator[str]:
     build(42, name)
     yield name
     admin.drop_database(name)
+
+
+@pytest.fixture
+def db(seed42_db) -> Iterator[psycopg.Connection]:
+    """A private, writable copy of the seed-42 database (autocommit, as tools expect)."""
+    name = _scratch_name()
+    admin.create_database(name, template=seed42_db)
+    try:
+        with admin.connect(name, autocommit=True) as conn:
+            yield conn
+    finally:
+        admin.drop_database(name)
