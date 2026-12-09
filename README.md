@@ -4,8 +4,8 @@ An RL environment in which LLM agents solve customer-support tickets in a simula
 e-commerce back office. Each episode runs against its own copy of a Postgres database.
 Graders score the agent by inspecting the final database state, not the chat transcript.
 
-> **Status:** Phase 1 (schema, seeded data generator, validator). Tools, tasks and
-> evaluation come in later phases. No agent results have been produced yet.
+> **Status:** Phase 2 (tools and business rules). Episodes, tasks and evaluation come in
+> later phases. No agent results have been produced yet.
 
 ## Requirements
 
@@ -67,6 +67,26 @@ Determinism is tested in three ways:
   seed 43 gives a different one
 - rows read back from Postgres hash the same as the in-memory rows
 - generating under two different `PYTHONHASHSEED` values gives identical data
+
+## Tools and rules
+
+An agent works through 12 tools plus `finish` ([`deskgym/env/tools.py`](deskgym/env/tools.py)).
+Each tool's arguments are a Pydantic model, which provides both the JSON schema sent to the
+LLM and the validation of what comes back. Every call runs in one transaction. Failures come
+back as `{"error": {"code", "message"}}` rather than exceptions, so the agent can read them
+and recover.
+
+The rules are written for the agent in [`POLICY.md`](POLICY.md):
+
+- **Hard rules H1–H3** are enforced by the tools, which refuse the call and write nothing:
+  - H1: refunds never exceed what remains on the order
+  - H2: refunds above ₹5,000 need approval
+  - H3: a ticket can't be resolved without a reply
+- **Soft rules P1–P4** are not enforced, just as real staff *can* break them. These are the
+  30-day refund window, refunds only on delivered or returned orders, coupon limits, and
+  staying with the ticket's customer. [`deskgym/env/policy.py`](deskgym/env/policy.py) finds
+  breaches in the row-level diff between the database before and after an episode
+  ([`deskgym/grading/diff.py`](deskgym/grading/diff.py)).
 
 ## Repository layout
 
