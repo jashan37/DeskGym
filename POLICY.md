@@ -31,10 +31,13 @@ All times are in IST.
 
 ## Standard resolutions
 
-- **Damaged or wrong item:** refund that item's value only (quantity × unit price), not the
-  whole order.
+- **Complaint about one item** (damaged, wrong or not as described): refund that item's value
+  only (quantity × unit price), not the whole order.
+- **Already refunded:** check the order's refunds first. Never refund the same item twice;
+  tell the customer the refund was already issued.
 - **Refund of a whole order:** refund what is still refundable (`refundable_inr`).
-- **Late order still in transit:** escalate with reason `delivery_delay` (see P2).
+- **Where is my order:** tell the customer the order's status and date (delivered on, or
+  promised by). Escalate only a late order still in transit, with reason `delivery_delay`.
 - **Goodwill coupons:** issue one only when your instructions ask for goodwill, and stay
   within P3.
 - **When a rule stops you:** do not take the action. Reply to the customer and explain why.
@@ -44,6 +47,6 @@ All times are in IST.
 1. Read the ticket (`get_ticket`), then look up the customer and the order before you act.
 2. Take only the actions the rules allow.
 3. Reply to the customer. Always mention the order number (for example #1834) and any amount
-   in rupees (for example ₹1,299).
+   in rupees (for example ₹1,299). Write dates like 04 Dec 2026.
 4. Set the ticket to `resolved` once it is handled. If you escalated it, leave it escalated.
 5. When every ticket in your instructions is handled, call `finish` with a short summary.
