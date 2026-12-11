@@ -78,7 +78,7 @@ def matches(check: Check, change: Change) -> bool:
     return check.table == change.table and check.op == change.op and not _mismatches(check, change)
 
 
-def _targets(check: Check, change: Change) -> bool:
+def targets(check: Check, change: Change) -> bool:
     """The change is on the row the check is about, whatever its values."""
     return (
         check.table == change.table
@@ -122,7 +122,7 @@ def grade(
     accounted: set[tuple[str, int]] = set()
     for i, check in enumerate(expect):
         hit = next((c for c in changes if matches(check, c)), None)
-        near = hit or next((c for c in changes if _targets(check, c)), None)
+        near = hit or next((c for c in changes if targets(check, c)), None)
         if near is not None:
             accounted.add((near.table, near.id))
         if hit:
