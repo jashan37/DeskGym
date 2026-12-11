@@ -521,9 +521,16 @@ def _labels_section(labels: dict[str, Any] | None) -> list[str]:
             "Disagreements:",
             "",
             table(
-                ["Agent", "Task", "Trial", "Label", "Classifier"],
+                ["Agent", "Task", "Trial", "Labeller", "Label", "Classifier"],
                 [
-                    [d["agent"], d["task_id"], d["trial"], d["label"], d["classifier"]]
+                    [
+                        d["agent"],
+                        d["task_id"],
+                        d["trial"],
+                        d.get("labeller", "human"),
+                        d["label"],
+                        d["classifier"],
+                    ]
                     for d in labels["disagreements"]
                 ],
             ),

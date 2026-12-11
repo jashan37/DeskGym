@@ -212,11 +212,13 @@ def label(
     """Ask for a label per sampled episode. Saves after each answer, so it can be resumed.
 
     Each label records who gave it: the agreement only validates the classifier if the
-    labeller did not write it.
+    labeller did not write it. Each labeller works through the same sample on their own,
+    so a second labeller's run is not cut short by the first one's labels.
     """
     tasks = load_tasks()
     labels = _read_labels(path)
-    done = {(x["run"], x["agent"], x["task_id"], x["trial"]) for x in labels}
+    mine = [x for x in labels if x.get("labeller", "human") == labeller]
+    done = {(x["run"], x["agent"], x["task_id"], x["trial"]) for x in mine}
     todo = [(run, r) for run, r in sample(failed_episodes(runs_dir), n, seed)]
     # Never past n in all: if a re-grade turned some sampled failures into passes, the
     # sample shifts, and a resumed session tops up to n instead of starting over.

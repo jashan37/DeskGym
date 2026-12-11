@@ -98,12 +98,12 @@ Labels from `claude` were given by the AI assistant that also wrote the classifi
 
 Disagreements:
 
-| Agent | Task | Trial | Label | Classifier |
-|---|---|---|---|---|
-| gpt-5-mini | hard-007 | 3 | gave_up | wrong_action |
-| reply_resolve | medium-001 | 1 | gave_up | wrong_action |
-| reply_resolve | hard-002 | 1 | gave_up | wrong_action |
-| refund_all | hard-007 | 1 | gave_up | wrong_action |
+| Agent | Task | Trial | Labeller | Label | Classifier |
+|---|---|---|---|---|---|
+| gpt-5-mini | hard-007 | 3 | claude | gave_up | wrong_action |
+| reply_resolve | medium-001 | 1 | claude | gave_up | wrong_action |
+| reply_resolve | hard-002 | 1 | claude | gave_up | wrong_action |
+| refund_all | hard-007 | 1 | claude | gave_up | wrong_action |
 
 ## Baselines and grader ablation
 

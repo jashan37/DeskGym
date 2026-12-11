@@ -204,10 +204,16 @@ def test_each_label_records_who_gave_it(runs) -> None:
     labels = runs / "labels.json"
     first = iter(["gave_up", "q"])
     failures.label(n=2, path=labels, runs_dir=runs, ask=lambda _: next(first), say=print)
-    rest = iter(["step_limit"])
+    rest = iter(["step_limit", "gave_up"])
     failures.label(
         n=2, path=labels, runs_dir=runs, ask=lambda _: next(rest), say=print, labeller="claude"
     )
     saved = json.loads(labels.read_text())["labels"]
-    assert [x["labeller"] for x in saved] == ["human", "claude"]
-    assert set(failures.agreement(labels, runs)["by_labeller"]) == {"human", "claude"}
+    assert [x["labeller"] for x in saved] == ["human", "claude", "claude"]
+    # The human's resumed run sees only their own labels, so it asks for the one left.
+    last = iter(["step_limit"])
+    failures.label(n=2, path=labels, runs_dir=runs, ask=lambda _: next(last), say=print)
+    saved = json.loads(labels.read_text())["labels"]
+    assert [x["labeller"] for x in saved] == ["human", "claude", "claude", "human"]
+    by_labeller = failures.agreement(labels, runs)["by_labeller"]
+    assert {w: x["labelled"] for w, x in by_labeller.items()} == {"human": 2, "claude": 2}
