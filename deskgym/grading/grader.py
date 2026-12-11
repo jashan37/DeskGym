@@ -9,12 +9,14 @@ Extra agent replies on the task's own tickets are not collateral: a second
 polite message harms nothing.
 
 Reply checks are deterministic: case-insensitive substrings, with numbers
-normalised so "Rs. 1,299.00" matches "₹1299" but "₹12990" does not. The same
+normalised so "Rs. 1,299.00" matches "₹1299" but "₹12990" does not, and any hyphen or
+dash look-alike read as a space, so "30‑day" matches "30 day". The same
 episode always gets the same score. The limitation is that tone and the
 correctness of free text are not judged.
 """
 
 import re
+import unicodedata
 from collections.abc import Sequence
 from decimal import Decimal, InvalidOperation
 from typing import Any
@@ -33,8 +35,14 @@ TEXT_FIELDS = {
 }
 
 
+# Hyphen and dash look-alikes: models write "30‑day" with U+2011 as often as with "-".
+DASHES = re.compile(r"[-\u2010-\u2015\u2212]")
+
+
 def normalize(text: str) -> str:
-    text = text.lower().replace("-", " ")  # 30-day window -> 30 day window
+    # NFKC folds compatibility characters, such as a no-break space, into plain ones.
+    text = unicodedata.normalize("NFKC", text).lower()
+    text = DASHES.sub(" ", text)  # 30-day window -> 30 day window
     text = re.sub(r"(?:\brs\.?|\binr|₹)\s*(?=\d)", "₹", text)  # Rs 1299, INR 1299 -> ₹1299
     text = re.sub(r"(?<=\d),(?=\d)", "", text)  # 1,299 and 1,29,999 -> plain digits
     return re.sub(r"(\d)\.0+(?!\d)", r"\1", text)  # 1299.00 -> 1299
