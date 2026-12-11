@@ -79,6 +79,18 @@ def build(agents: dict[str, list[dict[str, Any]]]) -> dict[str, Any]:
             for r in sorted(agents[name], key=lambda r: (r["task_id"], r["trial"]))
             if not r["passed"]
         ],
+        "regraded": [
+            {
+                "agent": r["agent"],
+                "task_id": r["task_id"],
+                "trial": r["trial"],
+                "from_score": r["regraded"]["score"],
+                "to_score": r["score"],
+            }
+            for name in models
+            for r in sorted(agents[name], key=lambda r: (r["task_id"], r["trial"]))
+            if "regraded" in r
+        ],
         "labels": failures.agreement(),
         "settings": {name: agents[name][0].get("llm") for name in models},
     }
@@ -301,6 +313,7 @@ def markdown(report: dict[str, Any]) -> str:
         "- Tokens count input, output (reasoning included) and cached input. Cost uses the "
         "prices in `deskgym/agents/llm.py`. LLM seconds include waits for Azure's rate "
         "limits, so they measure this setup, not only the model.",
+        *_regraded_note(report["regraded"]),
         "",
         "## Pass rate by tier",
         "",
@@ -492,7 +505,33 @@ def _labels_section(labels: dict[str, Any] | None) -> list[str]:
                 ],
             ),
         ]
+    if labels["now_passing"]:
+        lines += [
+            "",
+            f"Not compared: {len(labels['now_passing'])} labelled episodes that the grader fix "
+            "above re-graded as passes ("
+            + ", ".join(
+                f"{x['agent']} {x['task_id']} trial {x['trial']}" for x in labels["now_passing"]
+            )
+            + ").",
+        ]
     return lines
+
+
+def _regraded_note(regraded: list[dict[str, Any]]) -> list[str]:
+    if not regraded:
+        return []
+    return [
+        f"- **Grader fix.** {len(regraded)} episodes were re-graded from their logged diffs "
+        "(`uv run python scripts/regrade.py`) after the reply check was fixed to treat "
+        'dash look-alikes such as the non-breaking hyphen in "30\u2011day" as hyphens: '
+        + ", ".join(
+            f"{r['agent']} {r['task_id']} trial {r['trial']} ({r['from_score']} → {r['to_score']})"
+            for r in regraded
+        )
+        + ". The table above uses the corrected grades; each record keeps its first grade "
+        "under `regraded`.",
+    ]
 
 
 def main() -> None:

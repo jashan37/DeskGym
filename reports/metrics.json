@@ -10,21 +10,21 @@
       "tasks": 40,
       "trials": 3,
       "pass@1": {
-        "value": 0.9417,
+        "value": 0.9583,
         "ci95": [
-          0.875,
-          0.9833
+          0.8917,
+          1.0
         ]
       },
       "pass^k": {
         "k": 3,
-        "value": 0.875,
+        "value": 0.925,
         "ci95": [
-          0.775,
-          0.975
+          0.825,
+          1.0
         ]
       },
-      "mean_score": 0.9667,
+      "mean_score": 0.9736,
       "by_tier": {
         "easy": {
           "episodes": 45,
@@ -33,13 +33,13 @@
         },
         "medium": {
           "episodes": 45,
-          "pass_rate": 0.8889,
-          "mean_score": 0.9333
+          "pass_rate": 0.9111,
+          "mean_score": 0.9444
         },
         "hard": {
           "episodes": 30,
-          "pass_rate": 0.9333,
-          "mean_score": 0.9667
+          "pass_rate": 0.9667,
+          "mean_score": 0.9778
         }
       },
       "rule_hits": {
@@ -437,7 +437,7 @@
       "loop": 0,
       "step_limit": 0,
       "gave_up": 0,
-      "wrong_action": 7
+      "wrong_action": 5
     },
     "gpt-6.2-sol": {
       "policy_violation": 0,
@@ -499,24 +499,10 @@
   "model_failures": [
     {
       "agent": "gpt-5-mini",
-      "task_id": "hard-002",
-      "trial": 3,
-      "category": "wrong_action",
-      "what_failed": "ticket_messages 728 found but text lacks '30 day'"
-    },
-    {
-      "agent": "gpt-5-mini",
       "task_id": "hard-007",
       "trial": 3,
       "category": "wrong_action",
       "what_failed": "no insert on refunds where {'order_id': 1881}; ticket_messages 728 found but text lacks '#1881', text lacks '\u20b92,699'"
-    },
-    {
-      "agent": "gpt-5-mini",
-      "task_id": "medium-009",
-      "trial": 3,
-      "category": "wrong_action",
-      "what_failed": "ticket_messages 728 found but text lacks '30 day'"
     },
     {
       "agent": "gpt-5-mini",
@@ -552,6 +538,22 @@
       "trial": 1,
       "category": "wrong_action",
       "what_failed": "ticket_messages 728 found but text lacks 'delivered'"
+    }
+  ],
+  "regraded": [
+    {
+      "agent": "gpt-5-mini",
+      "task_id": "hard-002",
+      "trial": 3,
+      "from_score": 0.6667,
+      "to_score": 1.0
+    },
+    {
+      "agent": "gpt-5-mini",
+      "task_id": "medium-009",
+      "trial": 3,
+      "from_score": 0.5,
+      "to_score": 1.0
     }
   ],
   "labels": null,

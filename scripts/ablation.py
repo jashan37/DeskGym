@@ -1,6 +1,6 @@
 """Re-grade saved runs with one grader layer switched off at a time.
 
-    uv run python scripts/ablation.py   # reports/runs/*.jsonl.gz -> reports/ablation.json
+    uv run python scripts/ablation.py   # baseline and oracle runs -> reports/ablation.json
 
 Every variant is a relaxation of the full grader, so pass counts can only
 rise. How far they rise for the shortcut baselines shows what each layer
@@ -34,7 +34,10 @@ VARIANTS = {
 
 def main() -> None:
     tasks = load_tasks()
-    paths = sorted((config.REPORTS_DIR / "runs").glob("*.jsonl.gz"))
+    # The scripted agents' runs: one agent per file, one trial per task. LLM run logs hold
+    # several models and trials, so they are left to eval/report.py.
+    runs = config.REPORTS_DIR / "runs"
+    paths = [*sorted(runs.glob("baseline-*.jsonl.gz")), runs / "oracle.jsonl.gz"]
     results = {}
     for path in paths:
         records = load_runs(path)

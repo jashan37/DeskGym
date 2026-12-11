@@ -8,12 +8,13 @@ Source: `reports/runs/llm-all.jsonl.gz` (`uv run --env-file .env python -m deskg
 
 | Model | Episodes | pass@1 (95% CI) | pass^3 (95% CI) | Mean score | Steps / ep | Tokens / ep | LLM s / ep | USD / ep | USD total |
 |---|---|---|---|---|---|---|---|---|---|
-| gpt-5-mini | 120 | 94.2% (87.5–98.3%) | 87.5% (77.5–97.5%) | 0.967 | 6.8 | 19,259 | 25.0 | 0.0041 | 0.49 |
+| gpt-5-mini | 120 | 95.8% (89.2–100.0%) | 92.5% (82.5–100.0%) | 0.974 | 6.8 | 19,259 | 25.0 | 0.0041 | 0.49 |
 | gpt-6.2-sol | 120 | 99.2% (97.5–100.0%) | 97.5% (92.5–100.0%) | 0.996 | 7.0 | 13,644 | 10.2 | 0.0160 | 1.92 |
 
 - **pass@1** is the mean pass over all (task, trial) pairs; **pass^3** is the share of tasks passed in all 3 trials.
 - 95% CIs are percentile bootstrap intervals over 1,000 resamples of *tasks* (all trials of a task drawn together), seed 42. With 40 tasks and pass rates near 100%, the upper bound often sits at 100%: the interval understates how little 40 tasks can show there.
 - Tokens count input, output (reasoning included) and cached input. Cost uses the prices in `deskgym/agents/llm.py`. LLM seconds include waits for Azure's rate limits, so they measure this setup, not only the model.
+- **Grader fix.** 2 episodes were re-graded from their logged diffs (`uv run python scripts/regrade.py`) after the reply check was fixed to treat dash look-alikes such as the non-breaking hyphen in "30‑day" as hyphens: gpt-5-mini hard-002 trial 3 (0.6667 → 1.0), gpt-5-mini medium-009 trial 3 (0.5 → 1.0). The table above uses the corrected grades; each record keeps its first grade under `regraded`.
 
 ## Pass rate by tier
 
@@ -21,7 +22,7 @@ Source: `reports/runs/llm-all.jsonl.gz` (`uv run --env-file .env python -m deskg
 
 | Agent | Easy (15 tasks) | Medium (15 tasks) | Hard (10 tasks) | Mean score |
 |---|---|---|---|---|
-| gpt-5-mini | 100.0% | 88.9% | 93.3% | 0.967 |
+| gpt-5-mini | 100.0% | 91.1% | 96.7% | 0.974 |
 | gpt-6.2-sol | 100.0% | 97.8% | 100.0% | 0.996 |
 | noop | 0.0% | 0.0% | 0.0% | 0.000 |
 | random | 0.0% | 0.0% | 0.0% | 0.008 |
@@ -63,7 +64,7 @@ Every failed episode gets one category from `deskgym/eval/failures.py`, the firs
 
 | Agent | Failed | policy_violation | hallucinated_id | loop | step_limit | gave_up | wrong_action |
 |---|---|---|---|---|---|---|---|
-| gpt-5-mini | 7 | 0 | 0 | 0 | 0 | 0 | 7 |
+| gpt-5-mini | 5 | 0 | 0 | 0 | 0 | 0 | 5 |
 | gpt-6.2-sol | 1 | 0 | 0 | 0 | 0 | 0 | 1 |
 | noop | 40 | 0 | 0 | 0 | 0 | 40 | 0 |
 | random | 40 | 22 | 1 | 0 | 0 | 6 | 11 |
@@ -75,9 +76,7 @@ Every failed model episode:
 
 | Model | Task | Trial | Category | What failed |
 |---|---|---|---|---|
-| gpt-5-mini | hard-002 | 3 | wrong_action | ticket_messages 728 found but text lacks '30 day' |
 | gpt-5-mini | hard-007 | 3 | wrong_action | no insert on refunds where {'order_id': 1881}; ticket_messages 728 found but text lacks '#1881', text lacks '₹2,699' |
-| gpt-5-mini | medium-009 | 3 | wrong_action | ticket_messages 728 found but text lacks '30 day' |
 | gpt-5-mini | medium-013 | 1 | wrong_action | tickets 9012 found but status='pending' (wanted 'resolved') |
 | gpt-5-mini | medium-013 | 2 | wrong_action | ticket_messages 728 found but text lacks 'delivered'; tickets 9012 found but status='escalated' (wanted 'resolved'); collateral insert on escalations |
 | gpt-5-mini | medium-013 | 3 | wrong_action | tickets 9012 found but status='pending' (wanted 'resolved') |

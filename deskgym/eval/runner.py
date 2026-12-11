@@ -20,6 +20,9 @@ from pathlib import Path
 from typing import Any
 
 from deskgym.env.episodes import EpisodeManager, EpisodeOver
+from deskgym.env.policy import Violation
+from deskgym.grading.diff import Change
+from deskgym.grading.grader import grade
 from deskgym.tasks import Task
 
 StepFn = Callable[[str, Any], dict[str, Any]]
@@ -85,3 +88,30 @@ def save_runs(path: Path, records: list[dict[str, Any]]) -> None:
 def load_runs(path: Path) -> list[dict[str, Any]]:
     with gzip.open(path, "rt", encoding="utf-8") as f:
         return [json.loads(line) for line in f]
+
+
+def regrade(record: dict[str, Any], task: Task) -> bool:
+    """Grade a stored episode again from its logged diff with today's grader.
+
+    Updates the record in place and returns True if its grade changed. The first grade
+    it ever had is kept under "regraded", so a corrected result stays visible as one.
+    """
+    result = grade(
+        task,
+        [Change.from_dict(c) for c in record["changes"]],
+        [Violation(**v) for v in record["violations"]],
+    )
+
+    # Compare outcomes, not wording: a check's detail text can differ when re-read from a
+    # log (money comes back as a float, not a Decimal) without the grade changing.
+    def outcome(g: dict[str, Any]) -> tuple[Any, ...]:
+        checks = [(c["kind"], c["index"], c["passed"]) for c in g["checks"]]
+        collateral = sorted((c["table"], c["id"]) for c in g["collateral"])
+        return g["score"], g["passed"], checks, collateral
+
+    if outcome(result) == outcome(record):
+        return False
+    graded = ("score", "passed", "checks", "collateral")
+    original = record.get("regraded") or {"score": record["score"], "passed": record["passed"]}
+    record.update({k: result[k] for k in graded}, regraded=original)
+    return True

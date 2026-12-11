@@ -213,7 +213,9 @@ def label(
     labels = _read_labels(path)
     done = {(x["run"], x["agent"], x["task_id"], x["trial"]) for x in labels}
     todo = [(run, r) for run, r in sample(failed_episodes(runs_dir), n, seed)]
-    todo = [(run, r) for run, r in todo if key(run, r) not in done]
+    # Never past n in all: if a re-grade turned some sampled failures into passes, the
+    # sample shifts, and a resumed session tops up to n instead of starting over.
+    todo = [(run, r) for run, r in todo if key(run, r) not in done][: max(0, n - len(done))]
     menu = "  ".join(f"{i}={c}" for i, c in enumerate(CATEGORIES, 1))
     for i, (run, record) in enumerate(todo, len(done) + 1):
         say(f"\n{'=' * 100}\n[{i}/{len(done) + len(todo)}] {run}\n")
@@ -248,10 +250,13 @@ def agreement(path: Path = LABELS, runs_dir: Path = RUNS_DIR) -> dict[str, Any] 
     records = {}
     for run in {x["run"] for x in labels}:
         records.update({key(run, r): r for r in load_runs(runs_dir / run)})
-    rows = []
+    rows, now_passing = [], []
     for x in labels:
         record = records[(x["run"], x["agent"], x["task_id"], x["trial"])]
-        rows.append({**x, "classifier": classify(record, tasks[x["task_id"]])})
+        category = classify(record, tasks[x["task_id"]])
+        # Labelled as a failure, but a grader fix has since re-graded it as a pass: there is
+        # no classifier answer to compare, so it is reported apart.
+        (now_passing if category is None else rows).append({**x, "classifier": category})
 
     def rate(subset: list[dict[str, Any]]) -> dict[str, Any]:
         agree = sum(r["label"] == r["classifier"] for r in subset)
@@ -270,6 +275,7 @@ def agreement(path: Path = LABELS, runs_dir: Path = RUNS_DIR) -> dict[str, Any] 
         "by_source": {name: rate(sub) for name, sub in by_source.items() if sub},
         "confusion_human_by_classifier": confusion,
         "disagreements": [r for r in rows if r["label"] != r["classifier"]],
+        "now_passing": now_passing,
     }
 
 

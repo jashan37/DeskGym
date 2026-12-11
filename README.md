@@ -165,7 +165,10 @@ check but is not also counted as collateral. A second refund on the same order i
 Extra agent replies on the task's own tickets are free.
 
 Reply checks are case-insensitive substring matches after normalising numbers, so
-`Rs. 1,299.00` satisfies `₹1299` but `₹12,990` does not. The handbook asks agents to
+`Rs. 1,299.00` satisfies `₹1299` but `₹12,990` does not. Hyphens and their look-alikes
+(the non-breaking hyphen and dashes) count as spaces, so `30-day` satisfies `30 day`.
+`scripts/regrade.py` re-grades stored runs from their logged diffs after a grader fix,
+and keeps each changed episode's first grade. The handbook asks agents to
 include the order number and amounts in replies, and to write dates as `04 Dec 2026`.
 The limitation is that the tone and accuracy of the rest of the reply are not judged.
 

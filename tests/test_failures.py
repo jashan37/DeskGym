@@ -166,3 +166,35 @@ def test_label_saves_as_it_goes_and_resumes(runs) -> None:
 
 def test_agreement_without_labels_is_none(tmp_path) -> None:
     assert failures.agreement(tmp_path / "none.json", tmp_path) is None
+
+
+def test_labels_on_episodes_regraded_as_passes_are_set_apart(runs) -> None:
+    labels = runs / "labels.json"
+    answers = iter(["gave_up", "step_limit"])
+    failures.label(n=2, path=labels, runs_dir=runs, ask=lambda _: next(answers), say=print)
+
+    # A grader fix turns the model's trial-1 failure into a pass.
+    path = runs / "llm-all.jsonl.gz"
+    with gzip.open(path, "rt") as f:
+        rows = [json.loads(line) for line in f]
+    rows[0]["passed"] = True
+    with gzip.open(path, "wt") as f:
+        f.writelines(json.dumps(r) + "\n" for r in rows)
+
+    result = failures.agreement(labels, runs)
+    assert result["labelled"] == 1
+    assert [(x["agent"], x["trial"]) for x in result["now_passing"]] == [("m", 1)]
+
+
+def test_a_resumed_session_never_goes_past_n(runs) -> None:
+    labels = runs / "labels.json"
+    first = iter(["gave_up", "q"])
+    failures.label(n=3, path=labels, runs_dir=runs, ask=lambda _: next(first), say=print)
+    asked = []
+
+    def answer(prompt):
+        asked.append(prompt)
+        return "gave_up"
+
+    failures.label(n=3, path=labels, runs_dir=runs, ask=answer, say=print)
+    assert len(json.loads(labels.read_text())["labels"]) == 3 and len(asked) == 2
