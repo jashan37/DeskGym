@@ -1,102 +1,51 @@
 {
-  "command": "python -m deskgym.eval.run_eval --models claude-opus-5-5,claude-sonnet-5-5,claude-haiku-5-5 --tasks all --trials 3",
+  "command": "python -m deskgym.eval.run_eval --provider openai_responses --models gpt-5-mini,gpt-6.2-sol --tasks all --trials 3",
   "run_id": "llm-all",
-  "episodes_to_run": 360,
+  "episodes_to_run": 240,
   "effort": "medium",
   "prices_per_mtok": {
-    "claude-opus-5-5": [
-      4.0,
-      20.0,
-      0.2,
-      5.0
+    "gpt-5-mini": [
+      0.25,
+      2.0,
+      0.03,
+      0.25
     ],
-    "claude-sonnet-5-5": [
+    "gpt-6.2-sol": [
       2.0,
       10.0,
       0.1,
       2.5
-    ],
-    "claude-haiku-5-5": [
-      0.1,
-      0.5,
-      0.01,
-      0.125
     ]
   },
   "models": {
-    "claude-opus-5-5": {
+    "gpt-5-mini": {
       "episodes": 120,
-      "basis": "offline: oracle path at 3.5 chars/token; output {'low': 300, 'high': 1500} tokens per call; 'high' = 2.0x calls",
+      "basis": "pilot: 5 measured episodes, mean usage per tier",
       "priced": true,
-      "low": {
+      "expected": {
         "tokens": {
-          "input_tokens": 0,
-          "output_tokens": 227508,
-          "cache_read_tokens": 1685454,
-          "cache_write_tokens": 378522
+          "input_tokens": 775110,
+          "output_tokens": 134730,
+          "cache_read_tokens": 2905920,
+          "cache_write_tokens": 0
         },
-        "total_tokens": 2291484,
-        "cost_usd": 6.779861
-      },
-      "high": {
-        "tokens": {
-          "input_tokens": 0,
-          "output_tokens": 2189832,
-          "cache_read_tokens": 6741816,
-          "cache_write_tokens": 1514088
-        },
-        "total_tokens": 10445736,
-        "cost_usd": 52.715443
+        "total_tokens": 3815760,
+        "cost_usd": 0.550415
       }
     },
-    "claude-sonnet-5-5": {
+    "gpt-6.2-sol": {
       "episodes": 120,
-      "basis": "offline: oracle path at 3.5 chars/token; output {'low': 300, 'high': 1500} tokens per call; 'high' = 2.0x calls",
+      "basis": "pilot: 5 measured episodes, mean usage per tier",
       "priced": true,
-      "low": {
+      "expected": {
         "tokens": {
-          "input_tokens": 0,
-          "output_tokens": 227508,
-          "cache_read_tokens": 1685454,
-          "cache_write_tokens": 378522
+          "input_tokens": 993030,
+          "output_tokens": 40695,
+          "cache_read_tokens": 964215,
+          "cache_write_tokens": 0
         },
-        "total_tokens": 2291484,
-        "cost_usd": 3.38993
-      },
-      "high": {
-        "tokens": {
-          "input_tokens": 0,
-          "output_tokens": 2189832,
-          "cache_read_tokens": 6741816,
-          "cache_write_tokens": 1514088
-        },
-        "total_tokens": 10445736,
-        "cost_usd": 26.357722
-      }
-    },
-    "claude-haiku-5-5": {
-      "episodes": 120,
-      "basis": "offline: oracle path at 3.5 chars/token; output {'low': 300, 'high': 1500} tokens per call; 'high' = 2.0x calls",
-      "priced": true,
-      "low": {
-        "tokens": {
-          "input_tokens": 0,
-          "output_tokens": 227508,
-          "cache_read_tokens": 1685454,
-          "cache_write_tokens": 378522
-        },
-        "total_tokens": 2291484,
-        "cost_usd": 0.177924
-      },
-      "high": {
-        "tokens": {
-          "input_tokens": 0,
-          "output_tokens": 2189832,
-          "cache_read_tokens": 6741816,
-          "cache_write_tokens": 1514088
-        },
-        "total_tokens": 10445736,
-        "cost_usd": 1.351595
+        "total_tokens": 1997940,
+        "cost_usd": 2.489431
       }
     }
   }

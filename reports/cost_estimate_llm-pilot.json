@@ -1,5 +1,5 @@
 {
-  "command": "python -m deskgym.eval.run_eval --provider openai_compatible --models gpt-5-mini,gpt-6.2-sol --tasks pilot",
+  "command": "python -m deskgym.eval.run_eval --provider openai_responses --models gpt-5-mini,gpt-6.2-sol --tasks pilot --concurrency 2 --max-cost-usd 3 --yes",
   "run_id": "llm-pilot",
   "episodes_to_run": 10,
   "effort": "medium",
