@@ -119,6 +119,7 @@ def test_an_api_error_is_recorded_not_raised(manager) -> None:
     record = play(manager, Broken())
     assert record["agent_meta"]["stopped_by"] == "llm_error"
     assert record["agent_meta"]["llm_error"] == "http_529"
+    assert record["agent_meta"]["llm_error_message"] == "http_529: overloaded"
 
 
 def test_step_tokens_add_up_to_the_episode_total(manager) -> None:

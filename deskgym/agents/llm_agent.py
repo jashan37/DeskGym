@@ -54,7 +54,7 @@ def llm_agent(client: LLMClient, token_budget: int = config.LLM_TOKEN_BUDGET) ->
         stop_reasons: Counter[str] = Counter()
         served_by: Counter[str] = Counter()
         texts: list[str] = []
-        stopped_by, llm_error = "", None
+        stopped_by, llm_error, llm_error_message = "", None, None
 
         # Each turn that goes on makes at least one step, so the step limit ends the loop
         # first; the bound only guards against a bug turning this into an endless loop.
@@ -62,7 +62,9 @@ def llm_agent(client: LLMClient, token_budget: int = config.LLM_TOKEN_BUDGET) ->
             try:
                 turn = chat.send()
             except LLMError as e:
-                stopped_by, llm_error = "llm_error", e.kind
+                # Keep the provider's message: the kind alone ("http_400") says what
+                # failed but not why.
+                stopped_by, llm_error, llm_error_message = "llm_error", e.kind, str(e)
                 break
             total += turn.usage
             pending = _add(pending, turn)
@@ -107,6 +109,7 @@ def llm_agent(client: LLMClient, token_budget: int = config.LLM_TOKEN_BUDGET) ->
                 "served_by": dict(served_by),
                 "stopped_by": stopped_by,
                 "llm_error": llm_error,
+                "llm_error_message": llm_error_message,
                 "llm_calls": sum(stop_reasons.values()),
                 "stop_reasons": dict(stop_reasons),
                 "usage": vars(total),
