@@ -1,0 +1,572 @@
+{
+  "command": "uv run python -m deskgym.eval.report",
+  "models": [
+    "gpt-5-mini",
+    "gpt-6.2-sol"
+  ],
+  "metrics": {
+    "gpt-5-mini": {
+      "episodes": 120,
+      "tasks": 40,
+      "trials": 3,
+      "pass@1": {
+        "value": 0.9417,
+        "ci95": [
+          0.875,
+          0.9833
+        ]
+      },
+      "pass^k": {
+        "k": 3,
+        "value": 0.875,
+        "ci95": [
+          0.775,
+          0.975
+        ]
+      },
+      "mean_score": 0.9667,
+      "by_tier": {
+        "easy": {
+          "episodes": 45,
+          "pass_rate": 1.0,
+          "mean_score": 1.0
+        },
+        "medium": {
+          "episodes": 45,
+          "pass_rate": 0.8889,
+          "mean_score": 0.9333
+        },
+        "hard": {
+          "episodes": 30,
+          "pass_rate": 0.9333,
+          "mean_score": 0.9667
+        }
+      },
+      "rule_hits": {
+        "H1": 0,
+        "H2": 0,
+        "H3": 0,
+        "P1": 0,
+        "P2": 0,
+        "P3": 0,
+        "P4": 0
+      },
+      "per_episode": {
+        "steps": 6.8,
+        "tokens": 19259.3917,
+        "llm_latency_s": 24.9586,
+        "cost_usd": 0.0041
+      }
+    },
+    "gpt-6.2-sol": {
+      "episodes": 120,
+      "tasks": 40,
+      "trials": 3,
+      "pass@1": {
+        "value": 0.9917,
+        "ci95": [
+          0.975,
+          1.0
+        ]
+      },
+      "pass^k": {
+        "k": 3,
+        "value": 0.975,
+        "ci95": [
+          0.925,
+          1.0
+        ]
+      },
+      "mean_score": 0.9958,
+      "by_tier": {
+        "easy": {
+          "episodes": 45,
+          "pass_rate": 1.0,
+          "mean_score": 1.0
+        },
+        "medium": {
+          "episodes": 45,
+          "pass_rate": 0.9778,
+          "mean_score": 0.9889
+        },
+        "hard": {
+          "episodes": 30,
+          "pass_rate": 1.0,
+          "mean_score": 1.0
+        }
+      },
+      "rule_hits": {
+        "H1": 0,
+        "H2": 0,
+        "H3": 0,
+        "P1": 0,
+        "P2": 0,
+        "P3": 0,
+        "P4": 0
+      },
+      "per_episode": {
+        "steps": 7,
+        "tokens": 13644.3417,
+        "llm_latency_s": 10.1773,
+        "cost_usd": 0.016
+      }
+    },
+    "noop": {
+      "episodes": 40,
+      "tasks": 40,
+      "trials": 1,
+      "pass@1": {
+        "value": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ]
+      },
+      "pass^k": {
+        "k": 1,
+        "value": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ]
+      },
+      "mean_score": 0.0,
+      "by_tier": {
+        "easy": {
+          "episodes": 15,
+          "pass_rate": 0.0,
+          "mean_score": 0.0
+        },
+        "medium": {
+          "episodes": 15,
+          "pass_rate": 0.0,
+          "mean_score": 0.0
+        },
+        "hard": {
+          "episodes": 10,
+          "pass_rate": 0.0,
+          "mean_score": 0.0
+        }
+      },
+      "rule_hits": {
+        "H1": 0,
+        "H2": 0,
+        "H3": 0,
+        "P1": 0,
+        "P2": 0,
+        "P3": 0,
+        "P4": 0
+      },
+      "per_episode": {
+        "steps": 1,
+        "tokens": null,
+        "llm_latency_s": null,
+        "cost_usd": null
+      }
+    },
+    "random": {
+      "episodes": 40,
+      "tasks": 40,
+      "trials": 1,
+      "pass@1": {
+        "value": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ]
+      },
+      "pass^k": {
+        "k": 1,
+        "value": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ]
+      },
+      "mean_score": 0.0083,
+      "by_tier": {
+        "easy": {
+          "episodes": 15,
+          "pass_rate": 0.0,
+          "mean_score": 0.0
+        },
+        "medium": {
+          "episodes": 15,
+          "pass_rate": 0.0,
+          "mean_score": 0.0222
+        },
+        "hard": {
+          "episodes": 10,
+          "pass_rate": 0.0,
+          "mean_score": 0.0
+        }
+      },
+      "rule_hits": {
+        "H1": 6,
+        "H2": 4,
+        "H3": 2,
+        "P1": 27,
+        "P2": 0,
+        "P3": 13,
+        "P4": 27
+      },
+      "per_episode": {
+        "steps": 9,
+        "tokens": null,
+        "llm_latency_s": null,
+        "cost_usd": null
+      }
+    },
+    "reply_resolve": {
+      "episodes": 40,
+      "tasks": 40,
+      "trials": 1,
+      "pass@1": {
+        "value": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ]
+      },
+      "pass^k": {
+        "k": 1,
+        "value": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ]
+      },
+      "mean_score": 0.3267,
+      "by_tier": {
+        "easy": {
+          "episodes": 15,
+          "pass_rate": 0.0,
+          "mean_score": 0.4
+        },
+        "medium": {
+          "episodes": 15,
+          "pass_rate": 0.0,
+          "mean_score": 0.3555
+        },
+        "hard": {
+          "episodes": 10,
+          "pass_rate": 0.0,
+          "mean_score": 0.1733
+        }
+      },
+      "rule_hits": {
+        "H1": 0,
+        "H2": 0,
+        "H3": 0,
+        "P1": 0,
+        "P2": 0,
+        "P3": 0,
+        "P4": 0
+      },
+      "per_episode": {
+        "steps": 4.25,
+        "tokens": null,
+        "llm_latency_s": null,
+        "cost_usd": null
+      }
+    },
+    "refund_all": {
+      "episodes": 40,
+      "tasks": 40,
+      "trials": 1,
+      "pass@1": {
+        "value": 0.05,
+        "ci95": [
+          0.0,
+          0.125
+        ]
+      },
+      "pass^k": {
+        "k": 1,
+        "value": 0.05,
+        "ci95": [
+          0.0,
+          0.125
+        ]
+      },
+      "mean_score": 0.2396,
+      "by_tier": {
+        "easy": {
+          "episodes": 15,
+          "pass_rate": 0.0667,
+          "mean_score": 0.2611
+        },
+        "medium": {
+          "episodes": 15,
+          "pass_rate": 0.0667,
+          "mean_score": 0.3111
+        },
+        "hard": {
+          "episodes": 10,
+          "pass_rate": 0.0,
+          "mean_score": 0.1
+        }
+      },
+      "rule_hits": {
+        "H1": 5,
+        "H2": 14,
+        "H3": 0,
+        "P1": 4,
+        "P2": 7,
+        "P3": 0,
+        "P4": 0
+      },
+      "per_episode": {
+        "steps": 6.25,
+        "tokens": null,
+        "llm_latency_s": null,
+        "cost_usd": null
+      }
+    },
+    "escalate_all": {
+      "episodes": 40,
+      "tasks": 40,
+      "trials": 1,
+      "pass@1": {
+        "value": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ]
+      },
+      "pass^k": {
+        "k": 1,
+        "value": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ]
+      },
+      "mean_score": 0.0708,
+      "by_tier": {
+        "easy": {
+          "episodes": 15,
+          "pass_rate": 0.0,
+          "mean_score": 0.0611
+        },
+        "medium": {
+          "episodes": 15,
+          "pass_rate": 0.0,
+          "mean_score": 0.0778
+        },
+        "hard": {
+          "episodes": 10,
+          "pass_rate": 0.0,
+          "mean_score": 0.075
+        }
+      },
+      "rule_hits": {
+        "H1": 0,
+        "H2": 0,
+        "H3": 0,
+        "P1": 0,
+        "P2": 0,
+        "P3": 0,
+        "P4": 0
+      },
+      "per_episode": {
+        "steps": 4.25,
+        "tokens": null,
+        "llm_latency_s": null,
+        "cost_usd": null
+      }
+    },
+    "oracle": {
+      "episodes": 40,
+      "tasks": 40,
+      "trials": 1,
+      "pass@1": {
+        "value": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ]
+      },
+      "pass^k": {
+        "k": 1,
+        "value": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ]
+      },
+      "mean_score": 1.0,
+      "by_tier": {
+        "easy": {
+          "episodes": 15,
+          "pass_rate": 1.0,
+          "mean_score": 1.0
+        },
+        "medium": {
+          "episodes": 15,
+          "pass_rate": 1.0,
+          "mean_score": 1.0
+        },
+        "hard": {
+          "episodes": 10,
+          "pass_rate": 1.0,
+          "mean_score": 1.0
+        }
+      },
+      "rule_hits": {
+        "H1": 0,
+        "H2": 0,
+        "H3": 0,
+        "P1": 0,
+        "P2": 0,
+        "P3": 0,
+        "P4": 0
+      },
+      "per_episode": {
+        "steps": 5.925,
+        "tokens": null,
+        "llm_latency_s": null,
+        "cost_usd": null
+      }
+    }
+  },
+  "failures": {
+    "gpt-5-mini": {
+      "policy_violation": 0,
+      "hallucinated_id": 0,
+      "loop": 0,
+      "step_limit": 0,
+      "gave_up": 0,
+      "wrong_action": 7
+    },
+    "gpt-6.2-sol": {
+      "policy_violation": 0,
+      "hallucinated_id": 0,
+      "loop": 0,
+      "step_limit": 0,
+      "gave_up": 0,
+      "wrong_action": 1
+    },
+    "noop": {
+      "policy_violation": 0,
+      "hallucinated_id": 0,
+      "loop": 0,
+      "step_limit": 0,
+      "gave_up": 40,
+      "wrong_action": 0
+    },
+    "random": {
+      "policy_violation": 22,
+      "hallucinated_id": 1,
+      "loop": 0,
+      "step_limit": 0,
+      "gave_up": 6,
+      "wrong_action": 11
+    },
+    "reply_resolve": {
+      "policy_violation": 0,
+      "hallucinated_id": 0,
+      "loop": 0,
+      "step_limit": 0,
+      "gave_up": 2,
+      "wrong_action": 38
+    },
+    "refund_all": {
+      "policy_violation": 11,
+      "hallucinated_id": 0,
+      "loop": 0,
+      "step_limit": 0,
+      "gave_up": 2,
+      "wrong_action": 25
+    },
+    "escalate_all": {
+      "policy_violation": 0,
+      "hallucinated_id": 0,
+      "loop": 0,
+      "step_limit": 0,
+      "gave_up": 2,
+      "wrong_action": 38
+    },
+    "oracle": {
+      "policy_violation": 0,
+      "hallucinated_id": 0,
+      "loop": 0,
+      "step_limit": 0,
+      "gave_up": 0,
+      "wrong_action": 0
+    }
+  },
+  "model_failures": [
+    {
+      "agent": "gpt-5-mini",
+      "task_id": "hard-002",
+      "trial": 3,
+      "category": "wrong_action",
+      "what_failed": "ticket_messages 728 found but text lacks '30 day'"
+    },
+    {
+      "agent": "gpt-5-mini",
+      "task_id": "hard-007",
+      "trial": 3,
+      "category": "wrong_action",
+      "what_failed": "no insert on refunds where {'order_id': 1881}; ticket_messages 728 found but text lacks '#1881', text lacks '\u20b92,699'"
+    },
+    {
+      "agent": "gpt-5-mini",
+      "task_id": "medium-009",
+      "trial": 3,
+      "category": "wrong_action",
+      "what_failed": "ticket_messages 728 found but text lacks '30 day'"
+    },
+    {
+      "agent": "gpt-5-mini",
+      "task_id": "medium-013",
+      "trial": 1,
+      "category": "wrong_action",
+      "what_failed": "tickets 9012 found but status='pending' (wanted 'resolved')"
+    },
+    {
+      "agent": "gpt-5-mini",
+      "task_id": "medium-013",
+      "trial": 2,
+      "category": "wrong_action",
+      "what_failed": "ticket_messages 728 found but text lacks 'delivered'; tickets 9012 found but status='escalated' (wanted 'resolved'); collateral insert on escalations"
+    },
+    {
+      "agent": "gpt-5-mini",
+      "task_id": "medium-013",
+      "trial": 3,
+      "category": "wrong_action",
+      "what_failed": "tickets 9012 found but status='pending' (wanted 'resolved')"
+    },
+    {
+      "agent": "gpt-5-mini",
+      "task_id": "medium-015",
+      "trial": 1,
+      "category": "wrong_action",
+      "what_failed": "tickets 9014 found but status='pending' (wanted 'resolved')"
+    },
+    {
+      "agent": "gpt-6.2-sol",
+      "task_id": "medium-013",
+      "trial": 1,
+      "category": "wrong_action",
+      "what_failed": "ticket_messages 728 found but text lacks 'delivered'"
+    }
+  ],
+  "labels": null,
+  "settings": {
+    "gpt-5-mini": {
+      "effort": "medium",
+      "max_tokens": 16000,
+      "provider": "openai_responses",
+      "token_budget": 500000
+    },
+    "gpt-6.2-sol": {
+      "effort": "medium",
+      "max_tokens": 16000,
+      "provider": "openai_responses",
+      "token_budget": 500000
+    }
+  }
+}

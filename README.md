@@ -4,9 +4,9 @@ An RL environment in which LLM agents solve customer-support tickets in a simula
 e-commerce back office. Each episode runs against its own copy of a Postgres database.
 Graders score the agent by inspecting the final database state, not the chat transcript.
 
-> **Status:** Phase 6 (LLM agent runner). No LLM results yet: the paid pilot runs once
-> its cost estimate is approved.
-> No LLM agent results have been produced yet.
+> **Status:** Phase 7 (metrics, failure analysis, report). Results are in
+> [`reports/results.md`](reports/results.md); the hand-label check of the failure
+> classifier is still to come.
 
 ## Requirements
 
@@ -30,8 +30,11 @@ Graders score the agent by inspecting the final database state, not the chat tra
 | Re-grade saved runs with grader layers off, writing `reports/ablation.json` | `uv run python scripts/ablation.py` |
 | Benchmark 1/4/8 parallel episodes, writing `reports/bench_parallel.json` | `uv run python scripts/bench_parallel.py` |
 | Check the LLM loop for free: a mock LLM replays every oracle | `uv run python -m deskgym.eval.run_eval --provider mock --models mock-oracle --tasks all --yes` |
-| Estimate an LLM run's tokens and cost (no API calls), writing `reports/cost_estimate_<run>.json` | `uv run python -m deskgym.eval.run_eval --models claude-opus-5-5 --tasks pilot` |
-| Run it (paid, resumable, stops at the spend cap) | `uv run --env-file .env python -m deskgym.eval.run_eval --models claude-opus-5-5 --tasks pilot --yes --max-cost-usd 5` |
+| Estimate an LLM run's tokens and cost (no API calls), writing `reports/cost_estimate_<run>.json` | `uv run --env-file .env python -m deskgym.eval.run_eval --provider openai_responses --models gpt-5-mini,gpt-6.2-sol --tasks all --trials 3` |
+| Run it (paid, resumable, stops at the spend cap) | `uv run --env-file .env python -m deskgym.eval.run_eval --provider openai_responses --models gpt-5-mini,gpt-6.2-sol --tasks all --trials 3 --concurrency 2 --max-cost-usd 6 --yes` |
+| Build `reports/results.md`, `reports/metrics.json` and `reports/figures/` from `reports/` | `uv run python -m deskgym.eval.report` |
+| Hand-label failed episodes, writing `reports/failure_labels.json` (resumable) | `uv run python -m deskgym.eval.failures label` |
+| Compare the failure classifier with the hand labels | `uv run python -m deskgym.eval.failures agreement` |
 | Run the tests (Postgres must be up) | `uv run pytest` |
 | Lint and check formatting | `uv run ruff check . && uv run ruff format --check .` |
 | Auto-format | `uv run ruff format .` |
@@ -288,7 +291,7 @@ assumptions; afterwards it uses the pilot's measured usage. `--max-cost-usd` sta
 episode past a spend cap.
 
 The pilot is 5 fixed tasks (2 easy, 2 medium, 1 hard, drawn with seed 42) × 1 trial per
-model. Results: TBD.
+model. Results of the full run are in [`reports/results.md`](reports/results.md).
 
 ## Repository layout
 

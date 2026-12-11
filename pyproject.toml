@@ -9,6 +9,7 @@ dependencies = [
     "faker==40.69.0",
     "fastapi>=0.166.0",
     "httpx>=0.29.0",
+    "matplotlib>=3.11.2",
     "numpy>=2.5.5",
     "psycopg[binary]>=3.2",
     "pydantic>=2.14.4",
