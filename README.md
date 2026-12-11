@@ -61,6 +61,12 @@ LLM runs read `LLM_PROVIDER` (`anthropic` by default, or `openai_compatible` for
 `ANTHROPIC_API_KEY` or an `ant auth login` profile. `uv run --env-file .env ...` loads
 the file for one command.
 
+Azure OpenAI runs through `openai_compatible`: set `LLM_BASE_URL` to the resource's
+`https://<resource>.services.ai.azure.com/openai/v1` endpoint and pass deployment names as
+models. The adapter retries rate limits (429) and server errors (5xx), waiting as long as
+the server's `retry-after` header asks (at most 60 s), or 1, 2, 4 ... seconds when it
+sends none.
+
 ## Determinism
 
 - All data, rules and graders use a fixed clock,

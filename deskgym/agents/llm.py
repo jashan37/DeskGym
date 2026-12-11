@@ -9,13 +9,14 @@ Providers format tools, tool calls and tool results differently, so each
 adapter keeps its own message history and the agent loop never sees it.
 
   * anthropic          official SDK (Messages API, manual tool loop)
-  * openai_compatible  raw HTTP to any /chat/completions server (local or hosted models)
+  * openai_compatible  raw HTTP to any /chat/completions server (local models, hosted APIs,
+                     Azure OpenAI's v1 endpoint)
   * mock               scripted turns, for tests: no network, no cost
 """
 
 import json
 import time
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
@@ -27,11 +28,19 @@ from deskgym import config
 # Source: Anthropic's model table (cached 2026-11-03). Opus 5.5 and Sonnet 5.5 list their
 # cache-read prices; cache writes are 1.25x input, and Haiku 5.5's cache read is the usual
 # 0.1x input (Haiku 5.5's rates hold for prompts under 100K tokens; ours are far smaller).
+#
+# Azure OpenAI, Global deployment, pay-as-you-go: Azure's pricing page, read 2026-12-11.
+# gpt-6.2-sol uses its short-context rates (a DeskGym prompt is a few thousand tokens).
+# gpt-5-mini lists no cache-write price, so a write costs the same as ordinary input.
+# The key is the Azure deployment name, so deploy each model under its own name.
+#
 # A model missing here is still run, but its cost is reported as None.
 PRICES_PER_MTOK: dict[str, tuple[float, float, float, float]] = {
     "claude-opus-5-5": (4.00, 20.00, 0.20, 5.00),
     "claude-sonnet-5-5": (2.00, 10.00, 0.10, 2.50),
     "claude-haiku-5-5": (0.10, 0.50, 0.01, 0.125),
+    "gpt-6.2-sol": (2.00, 10.00, 0.10, 2.50),
+    "gpt-5-mini": (0.25, 2.00, 0.03, 0.25),
 }
 
 
@@ -219,6 +228,8 @@ class OpenAICompatibleLLM:
         api_key: str = "",
         max_tokens: int = 16000,
         http: httpx.Client | None = None,
+        max_retries: int = 5,
+        sleep: Callable[[float], None] = time.sleep,
     ):
         if not base_url and http is None:
             raise ValueError("openai_compatible needs LLM_BASE_URL, e.g. http://localhost:11434/v1")
@@ -226,9 +237,45 @@ class OpenAICompatibleLLM:
         self._http = http or httpx.Client(base_url=base_url, headers=headers, timeout=300)
         self.model = model
         self.max_tokens = max_tokens
+        self.max_retries = max_retries  # the Anthropic SDK does its own; here we do it
+        self._sleep = sleep  # injectable, so tests don't wait
 
     def start(self, system: str, tools: list[dict[str, Any]], user: str) -> "_OpenAIChat":
         return _OpenAIChat(self, system, tools, user)
+
+    def post(self, body: dict[str, Any]) -> httpx.Response:
+        """POST with retries on rate limits (429), server errors (5xx) and dropped connections.
+
+        Any other error (a bad request, a wrong key) is ours to fix, so it fails at once.
+        """
+        for attempt in range(self.max_retries + 1):
+            response = None
+            try:
+                response = self._http.post("/chat/completions", json=body)
+            except httpx.HTTPError as e:
+                error = LLMError("connection", str(e))
+            else:
+                if response.is_success:
+                    return response
+                error = LLMError(f"http_{response.status_code}", response.text[:500])
+                if response.status_code != 429 and response.status_code < 500:
+                    raise error
+            if attempt < self.max_retries:
+                self._sleep(retry_delay(response, attempt))
+        raise error
+
+
+def retry_delay(response: httpx.Response | None, attempt: int) -> float:
+    """Seconds to wait: the server's own hint when it sends one, else 1, 2, 4, ... (max 60)."""
+    if response is not None:
+        # Azure sends retry-after-ms; the standard header is in whole seconds (or a date,
+        # which float() rejects, so we fall back to backing off).
+        for header, seconds in (("retry-after-ms", 0.001), ("retry-after", 1.0)):
+            try:
+                return min(float(response.headers[header]) * seconds, 60.0)
+            except (KeyError, ValueError):
+                continue
+    return min(2.0**attempt, 60.0)
 
 
 class _OpenAIChat:
@@ -245,16 +292,12 @@ class _OpenAIChat:
             "model": self.llm.model,
             "messages": self.messages,
             "tools": self.tools,
-            "max_tokens": self.llm.max_tokens,
+            # OpenAI's current name for the output cap: reasoning models (gpt-5 and later,
+            # on OpenAI and on Azure) reject the older max_tokens.
+            "max_completion_tokens": self.llm.max_tokens,
         }
         started = time.perf_counter()
-        try:
-            response = self.llm._http.post("/chat/completions", json=body)
-            response.raise_for_status()
-        except httpx.HTTPStatusError as e:
-            raise LLMError(f"http_{e.response.status_code}", e.response.text[:500]) from e
-        except httpx.HTTPError as e:
-            raise LLMError("connection", str(e)) from e
+        response = self.llm.post(body)  # latency includes retry waits, as with the SDK
         latency = time.perf_counter() - started
         data = response.json()
         choice = data["choices"][0]
@@ -274,8 +317,10 @@ class _OpenAIChat:
         stop = {"tool_calls": "tool_use", "stop": "end_turn", "length": "max_tokens"}.get(
             finish, "other"
         )
+        # prompt_tokens includes the cached part; completion_tokens includes reasoning.
         u = data.get("usage") or {}
-        usage = Usage(u.get("prompt_tokens", 0), u.get("completion_tokens", 0))
+        cached = (u.get("prompt_tokens_details") or {}).get("cached_tokens") or 0
+        usage = Usage(u.get("prompt_tokens", 0) - cached, u.get("completion_tokens", 0), cached)
         return Turn(
             message.get("content") or "", calls, stop, usage, data.get("model", ""), latency
         )

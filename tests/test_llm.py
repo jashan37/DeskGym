@@ -8,6 +8,7 @@ import pytest
 
 from deskgym.agents.llm import (
     AnthropicLLM,
+    LLMError,
     MockLLM,
     OpenAICompatibleLLM,
     ToolResult,
@@ -22,6 +23,8 @@ def test_cost_uses_the_price_table() -> None:
     assert million.cost_usd("claude-opus-5-5") == pytest.approx(29.2)
     assert million.total == 4_000_000
     assert Usage(output_tokens=10).cost_usd("some-local-model") is None
+    # Azure gpt-6.2-sol: $2 in, $10 out, $0.10 cached input, $2.50 cache write
+    assert million.cost_usd("gpt-6.2-sol") == pytest.approx(14.6)
 
 
 def test_unknown_provider_and_missing_base_url_fail_early() -> None:
@@ -140,7 +143,11 @@ def test_openai_compatible_round_trip() -> None:
                     },
                 }
             ],
-            "usage": {"prompt_tokens": 50, "completion_tokens": 9},
+            "usage": {
+                "prompt_tokens": 50,
+                "completion_tokens": 9,
+                "prompt_tokens_details": {"cached_tokens": 30},
+            },
         },
         {
             "model": "local-7b",
@@ -157,10 +164,12 @@ def test_openai_compatible_round_trip() -> None:
     http = httpx.Client(base_url="http://llm.test/v1", transport=httpx.MockTransport(handler))
     chat = OpenAICompatibleLLM("local-7b", "", http=http).start("SYSTEM", TOOLS, "U")
     turn = chat.send()
-    assert turn.stop == "tool_use" and turn.usage == Usage(50, 9)
+    assert turn.stop == "tool_use"
+    assert turn.usage == Usage(20, 9, cache_read_tokens=30)  # 50 prompt tokens, 30 cached
     assert turn.calls[0].args == {"order_id": 7}
     assert turn.calls[1].args == "{bad json"  # passed on, so the tool layer reports it
     assert bodies[0]["tools"][0] == {"type": "function", "function": TOOLS[0]}
+    assert bodies[0]["max_completion_tokens"] == 16000 and "max_tokens" not in bodies[0]
 
     chat.add_results([ToolResult("c1", "{}"), ToolResult("c2", '{"error": "invalid_args"}', True)])
     assert chat.send().stop == "end_turn"
@@ -169,16 +178,48 @@ def test_openai_compatible_round_trip() -> None:
     assert sent[4] == {"role": "tool", "tool_call_id": "c2", "content": '{"error": "invalid_args"}'}
 
 
-def test_openai_compatible_http_error_becomes_llm_error() -> None:
-    from deskgym.agents.llm import LLMError
+def _replying(*responses: httpx.Response) -> tuple[httpx.Client, list[httpx.Request]]:
+    seen: list[httpx.Request] = []
 
-    http = httpx.Client(
-        base_url="http://llm.test/v1",
-        transport=httpx.MockTransport(lambda r: httpx.Response(503, text="overloaded")),
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return responses[min(len(seen), len(responses)) - 1]  # the last one repeats
+
+    return httpx.Client(base_url="http://llm.test/v1", transport=httpx.MockTransport(handler)), seen
+
+
+DONE = {"choices": [{"finish_reason": "stop", "message": {"role": "assistant", "content": "ok"}}]}
+
+
+def test_openai_compatible_waits_as_told_on_a_rate_limit() -> None:
+    http, seen = _replying(
+        httpx.Response(429, headers={"retry-after-ms": "1500"}),
+        httpx.Response(429, headers={"retry-after": "3"}),
+        httpx.Response(200, json=DONE),
     )
+    waits: list[float] = []
+    llm = OpenAICompatibleLLM("m", "", http=http, sleep=waits.append)
+    assert llm.start("S", TOOLS, "U").send().text == "ok"
+    assert waits == [1.5, 3.0] and len(seen) == 3
+
+
+def test_openai_compatible_gives_up_on_server_errors_after_backing_off() -> None:
+    http, seen = _replying(httpx.Response(503, text="overloaded"))
+    waits: list[float] = []
+    llm = OpenAICompatibleLLM("m", "", http=http, max_retries=3, sleep=waits.append)
     with pytest.raises(LLMError) as exc:
-        OpenAICompatibleLLM("m", "", http=http).start("S", TOOLS, "U").send()
+        llm.start("S", TOOLS, "U").send()
     assert exc.value.kind == "http_503"
+    assert waits == [1.0, 2.0, 4.0] and len(seen) == 4  # first try + 3 retries
+
+
+def test_openai_compatible_does_not_retry_a_bad_request() -> None:
+    http, seen = _replying(httpx.Response(400, text="Unsupported parameter"))
+    waits: list[float] = []
+    with pytest.raises(LLMError) as exc:
+        OpenAICompatibleLLM("m", "", http=http, sleep=waits.append).start("S", TOOLS, "U").send()
+    assert exc.value.kind == "http_400" and "Unsupported" in str(exc.value)
+    assert waits == [] and len(seen) == 1
 
 
 # --- Mock ---------------------------------------------------------------------------------
