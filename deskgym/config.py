@@ -81,7 +81,9 @@ COUPON_CAPS = {
 # --- LLM access (Phase 6) --------------------------------------------------------
 # Read from the environment, e.g. `uv run --env-file .env ...`. The key is passed
 # to the provider and never logged or written to a report.
-LLM_PROVIDER = _env("LLM_PROVIDER", "anthropic")  # anthropic | openai_compatible | mock
+LLM_PROVIDER = _env(
+    "LLM_PROVIDER", "anthropic"
+)  # anthropic | openai_compatible | openai_responses | mock
 LLM_MODEL = _env("LLM_MODEL", "claude-opus-5-5")
 LLM_BASE_URL = _env("LLM_BASE_URL", "")
 LLM_API_KEY = _env("LLM_API_KEY", "")

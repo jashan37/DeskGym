@@ -9,8 +9,9 @@ Providers format tools, tool calls and tool results differently, so each
 adapter keeps its own message history and the agent loop never sees it.
 
   * anthropic          official SDK (Messages API, manual tool loop)
-  * openai_compatible  raw HTTP to any /chat/completions server (local models, hosted APIs,
-                     Azure OpenAI's v1 endpoint)
+  * openai_compatible  raw HTTP to any /chat/completions server (local models, hosted APIs)
+  * openai_responses   raw HTTP to OpenAI's /responses API (OpenAI, Azure OpenAI's v1
+                       endpoint): the API that reasoning models take tools through
   * mock               scripted turns, for tests: no network, no cost
 """
 
@@ -243,7 +244,7 @@ class OpenAICompatibleLLM:
     def start(self, system: str, tools: list[dict[str, Any]], user: str) -> "_OpenAIChat":
         return _OpenAIChat(self, system, tools, user)
 
-    def post(self, body: dict[str, Any]) -> httpx.Response:
+    def post(self, body: dict[str, Any], path: str = "/chat/completions") -> httpx.Response:
         """POST with retries on rate limits (429), server errors (5xx) and dropped connections.
 
         Any other error (a bad request, a wrong key) is ours to fix, so it fails at once.
@@ -251,7 +252,7 @@ class OpenAICompatibleLLM:
         for attempt in range(self.max_retries + 1):
             response = None
             try:
-                response = self._http.post("/chat/completions", json=body)
+                response = self._http.post(path, json=body)
             except httpx.HTTPError as e:
                 error = LLMError("connection", str(e))
             else:
@@ -330,6 +331,108 @@ class _OpenAIChat:
             self.messages.append({"role": "tool", "tool_call_id": r.call_id, "content": r.content})
 
 
+# --- OpenAI Responses API -------------------------------------------------------------
+class OpenAIResponsesLLM(OpenAICompatibleLLM):
+    """OpenAI's /responses API. Same auth and retries as chat completions, other formats.
+
+    Azure takes function tools on gpt-6.2-sol together with reasoning only through this
+    API; on /chat/completions the model would have to run with reasoning off.
+    """
+
+    def __init__(
+        self,
+        model: str,
+        base_url: str,
+        api_key: str = "",
+        effort: str = "medium",
+        max_tokens: int = 16000,
+        http: httpx.Client | None = None,
+        max_retries: int = 5,
+        sleep: Callable[[float], None] = time.sleep,
+    ):
+        super().__init__(model, base_url, api_key, max_tokens, http, max_retries, sleep)
+        self.effort = effort
+
+    def start(self, system: str, tools: list[dict[str, Any]], user: str) -> "_ResponsesChat":
+        return _ResponsesChat(self, system, tools, user)
+
+
+class _ResponsesChat:
+    """Stateless: each request carries the whole history (store=False), so nothing is kept
+    on the server. Reasoning items come back encrypted and go back unchanged, so the model
+    keeps its reasoning across tool calls, as the Anthropic adapter does with thinking.
+    """
+
+    def __init__(self, llm: OpenAIResponsesLLM, system: str, tools: list[dict], user: str):
+        self.llm = llm
+        self.system = system
+        # strict=False: the API's default is strict, which would reject our schemas.
+        # Without it the model can send bad args, which the tool layer reports.
+        self.tools = [{"type": "function", **t, "strict": False} for t in tools]
+        self.input: list[dict[str, Any]] = [{"role": "user", "content": user}]
+
+    def send(self) -> Turn:
+        body: dict[str, Any] = {
+            "model": self.llm.model,
+            "instructions": self.system,
+            "input": self.input,
+            "tools": self.tools,
+            "max_output_tokens": self.llm.max_tokens,
+            "store": False,
+            "include": ["reasoning.encrypted_content"],
+        }
+        if self.llm.effort != "none":
+            body["reasoning"] = {"effort": self.llm.effort}
+        started = time.perf_counter()
+        response = self.llm.post(body, "/responses")
+        latency = time.perf_counter() - started
+        data = response.json()
+        output = data.get("output") or []
+        self.input.extend(output)  # reasoning, messages and calls all go back next time
+
+        calls, texts, refused = [], [], False
+        for item in output:
+            if item.get("type") == "function_call":
+                raw = item.get("arguments") or "{}"
+                try:
+                    args = json.loads(raw)
+                except json.JSONDecodeError:
+                    args = raw  # the tool layer answers invalid_args, and the step counts
+                calls.append(ToolCall(item["call_id"], item["name"], args))
+            elif item.get("type") == "message":
+                for part in item.get("content") or []:
+                    if part.get("type") == "output_text":
+                        texts.append(part.get("text", ""))
+                    elif part.get("type") == "refusal":
+                        refused = True
+
+        status = data.get("status")
+        if status == "incomplete":
+            reason = (data.get("incomplete_details") or {}).get("reason")
+            stop = {"max_output_tokens": "max_tokens", "content_filter": "refusal"}.get(
+                reason, "other"
+            )
+        elif status != "completed":
+            stop = "other"
+        elif refused:
+            stop = "refusal"
+        else:
+            stop = "tool_use" if calls else "end_turn"
+
+        # input_tokens includes the cached part; output_tokens includes reasoning.
+        u = data.get("usage") or {}
+        cached = (u.get("input_tokens_details") or {}).get("cached_tokens") or 0
+        usage = Usage(u.get("input_tokens", 0) - cached, u.get("output_tokens", 0), cached)
+        return Turn("\n".join(texts), calls, stop, usage, data.get("model", ""), latency)
+
+    def add_results(self, results: list[ToolResult]) -> None:
+        # No error flag in this format: the content itself says {"error": ...}.
+        self.input.extend(
+            {"type": "function_call_output", "call_id": r.call_id, "output": r.content}
+            for r in results
+        )
+
+
 # --- Mock -----------------------------------------------------------------------------
 @dataclass
 class MockLLM:
@@ -402,4 +505,6 @@ def make_client(
         return AnthropicLLM(model, api_key, effort, max_tokens)
     if provider == "openai_compatible":
         return OpenAICompatibleLLM(model, base_url, api_key, max_tokens)
+    if provider == "openai_responses":
+        return OpenAIResponsesLLM(model, base_url, api_key, effort, max_tokens)
     raise ValueError(f"unknown LLM_PROVIDER {provider!r} (mock clients are built in code)")

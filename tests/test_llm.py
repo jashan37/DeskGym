@@ -11,6 +11,7 @@ from deskgym.agents.llm import (
     LLMError,
     MockLLM,
     OpenAICompatibleLLM,
+    OpenAIResponsesLLM,
     ToolResult,
     Usage,
     make_client,
@@ -32,6 +33,8 @@ def test_unknown_provider_and_missing_base_url_fail_early() -> None:
         make_client("nope", "m")
     with pytest.raises(ValueError):
         make_client("openai_compatible", "m", base_url="")
+    with pytest.raises(ValueError):
+        make_client("openai_responses", "m", base_url="")
 
 
 # --- Anthropic ----------------------------------------------------------------------------
@@ -220,6 +223,102 @@ def test_openai_compatible_does_not_retry_a_bad_request() -> None:
         OpenAICompatibleLLM("m", "", http=http, sleep=waits.append).start("S", TOOLS, "U").send()
     assert exc.value.kind == "http_400" and "Unsupported" in str(exc.value)
     assert waits == [] and len(seen) == 1
+
+
+# --- OpenAI Responses API ---------------------------------------------------------------
+REASONING = {"type": "reasoning", "id": "rs_1", "summary": [], "encrypted_content": "opaque"}
+
+
+def _call(call_id: str, arguments: str) -> dict:
+    return {
+        "type": "function_call",
+        "call_id": call_id,
+        "name": "get_order",
+        "arguments": arguments,
+    }
+
+
+def test_responses_round_trip_replays_reasoning_and_calls() -> None:
+    first = {
+        "model": "gpt-6.2-sol",
+        "status": "completed",
+        "output": [REASONING, _call("c1", '{"order_id": 7}'), _call("c2", "{bad json")],
+        "usage": {
+            "input_tokens": 50,
+            "output_tokens": 9,
+            "input_tokens_details": {"cached_tokens": 30},
+        },
+    }
+    second = {
+        "model": "gpt-6.2-sol",
+        "status": "completed",
+        "output": [
+            {"type": "message", "content": [{"type": "output_text", "text": "Done."}]},
+        ],
+    }
+    http, seen = _replying(httpx.Response(200, json=first), httpx.Response(200, json=second))
+    chat = OpenAIResponsesLLM("gpt-6.2-sol", "", effort="medium", http=http).start(
+        "SYSTEM", TOOLS, "U"
+    )
+
+    turn = chat.send()
+    assert turn.stop == "tool_use"
+    assert turn.usage == Usage(20, 9, cache_read_tokens=30)  # 50 input tokens, 30 cached
+    assert turn.calls[0].args == {"order_id": 7}
+    assert turn.calls[1].args == "{bad json"  # passed on, so the tool layer reports it
+    body = json.loads(seen[0].content)
+    assert seen[0].url.path == "/v1/responses"
+    assert body["instructions"] == "SYSTEM" and body["input"] == [{"role": "user", "content": "U"}]
+    assert body["tools"][0] == {"type": "function", **TOOLS[0], "strict": False}
+    assert body["reasoning"] == {"effort": "medium"} and body["max_output_tokens"] == 16000
+    assert body["store"] is False and body["include"] == ["reasoning.encrypted_content"]
+
+    chat.add_results([ToolResult("c1", "{}"), ToolResult("c2", '{"error": "invalid_args"}', True)])
+    turn = chat.send()
+    assert turn.stop == "end_turn" and turn.text == "Done."
+    history = json.loads(seen[1].content)["input"]
+    assert history[1] == REASONING  # back unchanged, encrypted reasoning included
+    assert [i.get("type") for i in history[1:]] == [
+        "reasoning",
+        "function_call",
+        "function_call",
+        "function_call_output",
+        "function_call_output",
+    ]
+    assert history[5] == {
+        "type": "function_call_output",
+        "call_id": "c2",
+        "output": '{"error": "invalid_args"}',
+    }
+
+
+@pytest.mark.parametrize(
+    ("reply", "stop"),
+    [
+        (
+            {"status": "incomplete", "incomplete_details": {"reason": "max_output_tokens"}},
+            "max_tokens",
+        ),
+        ({"status": "incomplete", "incomplete_details": {"reason": "content_filter"}}, "refusal"),
+        (
+            {
+                "status": "completed",
+                "output": [{"type": "message", "content": [{"type": "refusal", "refusal": "no"}]}],
+            },
+            "refusal",
+        ),
+        ({"status": "failed"}, "other"),
+    ],
+)
+def test_responses_stop_reasons(reply: dict, stop: str) -> None:
+    http, _ = _replying(httpx.Response(200, json={"output": [], **reply}))
+    assert OpenAIResponsesLLM("m", "", http=http).start("S", TOOLS, "U").send().stop == stop
+
+
+def test_responses_effort_none_sends_no_reasoning_setting() -> None:
+    http, seen = _replying(httpx.Response(200, json={"status": "completed", "output": []}))
+    OpenAIResponsesLLM("m", "", effort="none", http=http).start("S", TOOLS, "U").send()
+    assert "reasoning" not in json.loads(seen[0].content)
 
 
 # --- Mock ---------------------------------------------------------------------------------

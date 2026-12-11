@@ -54,18 +54,21 @@ set -a; source .env; set +a
 
 `.env` is git-ignored. API keys must never be committed.
 
-LLM runs read `LLM_PROVIDER` (`anthropic` by default, or `openai_compatible` for any
-`/chat/completions` server), `LLM_MODEL`, `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_EFFORT`
+LLM runs read `LLM_PROVIDER` (`anthropic` by default, `openai_compatible` for any
+`/chat/completions` server, or `openai_responses` for OpenAI's `/responses` API), `LLM_MODEL`, `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_EFFORT`
 (default `medium`), `LLM_MAX_TOKENS` (per call, default 16000) and `LLM_TOKEN_BUDGET`
 (per episode, default 500000). For Anthropic, an empty `LLM_API_KEY` falls back to
 `ANTHROPIC_API_KEY` or an `ant auth login` profile. `uv run --env-file .env ...` loads
 the file for one command.
 
-Azure OpenAI runs through `openai_compatible`: set `LLM_BASE_URL` to the resource's
+Azure OpenAI runs through `openai_responses`: set `LLM_BASE_URL` to the resource's
 `https://<resource>.services.ai.azure.com/openai/v1` endpoint and pass deployment names as
-models. The adapter retries rate limits (429) and server errors (5xx), waiting as long as
-the server's `retry-after` header asks (at most 60 s), or 1, 2, 4 ... seconds when it
-sends none.
+models. On `/chat/completions`, Azure refuses function tools for gpt-6.2-sol unless its
+reasoning is switched off; `/responses` takes both. Requests are stateless
+(`store=false`): the full history goes with each one, encrypted reasoning included.
+Both OpenAI-style adapters retry rate limits (429) and server errors (5xx), waiting as
+long as the server's `retry-after` header asks (at most 60 s), or 1, 2, 4 ... seconds
+when it sends none.
 
 ## Determinism
 

@@ -265,7 +265,9 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--tasks", default="all", help="all | easy | medium | hard | pilot | ids")
     p.add_argument("--concurrency", type=int, default=4)
     p.add_argument(
-        "--provider", default=config.LLM_PROVIDER, help="anthropic | openai_compatible | mock"
+        "--provider",
+        default=config.LLM_PROVIDER,
+        help="anthropic | openai_compatible | openai_responses | mock",
     )
     p.add_argument("--run-id", help="log name; defaults to llm-pilot or llm-<tasks>")
     p.add_argument("--token-budget", type=int, default=config.LLM_TOKEN_BUDGET)
