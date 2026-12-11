@@ -200,6 +200,26 @@ def test_spend_cap_stops_new_episodes(manager, tmp_path, monkeypatch) -> None:
     assert len(run_eval.read_log(tmp_path / "cap.jsonl")) == 1
 
 
+def test_a_resumed_run_keeps_the_approved_estimate(manager, tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr(run_eval, "RUNS_DIR", tmp_path)
+    monkeypatch.setattr(config, "REPORTS_DIR", tmp_path)
+    args = ["--provider", "openai_responses", "--models", "m", "--tasks", "pilot", "--run-id", "r"]
+    estimate_file = tmp_path / "cost_estimate_r.json"
+
+    run_eval.main(args)  # no --yes: estimate only, no client is ever made
+    assert json.loads(estimate_file.read_text())["episodes_to_run"] == 5
+
+    # Log every episode as done, then resume with --yes: nothing runs, and the approved
+    # estimate must not be overwritten by one for the (zero) episodes left.
+    done = [
+        {"agent": "m", "task_id": t.id, "trial": 1, "passed": True, "agent_meta": {"cost_usd": 0}}
+        for t in run_eval.pilot_tasks(TASKS)
+    ]
+    (tmp_path / "r.jsonl").write_text("".join(json.dumps(d) + "\n" for d in done))
+    run_eval.main([*args, "--yes"])
+    assert json.loads(estimate_file.read_text())["episodes_to_run"] == 5
+
+
 def test_estimate_from_pilot_uses_mean_usage_per_tier() -> None:
     def rec(tier, out):
         return {

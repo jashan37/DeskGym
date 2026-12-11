@@ -300,11 +300,13 @@ def main(argv: list[str] | None = None) -> None:
                 "prices_per_mtok": {m: PRICES_PER_MTOK.get(m) for m in models},
                 "models": estimate(jobs, pilot, lambda ts: offline_usage(manager, ts)),
             }
-            out = config.REPORTS_DIR / f"cost_estimate_{run_id}.json"
-            out.write_text(json.dumps(report, indent=2) + "\n")
             print(json.dumps(report["models"], indent=2))
-            print(f"wrote {out}")
             if not args.yes:
+                # Only this estimate-only run writes the file, so it keeps the estimate the
+                # spend was approved on: a --yes run, or a resumed one, just prints its own.
+                out = config.REPORTS_DIR / f"cost_estimate_{run_id}.json"
+                out.write_text(json.dumps(report, indent=2) + "\n")
+                print(f"wrote {out}")
                 print("nothing run: add --yes to make these (paid) calls")
                 return
         if not jobs:
