@@ -1,30 +1,24 @@
 {
-  "command": "python -m deskgym.eval.run_eval --models claude-opus-5-5,claude-sonnet-5-5,claude-haiku-5-5 --tasks pilot",
+  "command": "python -m deskgym.eval.run_eval --provider openai_compatible --models gpt-5-mini,gpt-6.2-sol --tasks pilot",
   "run_id": "llm-pilot",
-  "episodes_to_run": 15,
+  "episodes_to_run": 10,
   "effort": "medium",
   "prices_per_mtok": {
-    "claude-opus-5-5": [
-      4.0,
-      20.0,
-      0.2,
-      5.0
+    "gpt-5-mini": [
+      0.25,
+      2.0,
+      0.03,
+      0.25
     ],
-    "claude-sonnet-5-5": [
+    "gpt-6.2-sol": [
       2.0,
       10.0,
       0.1,
       2.5
-    ],
-    "claude-haiku-5-5": [
-      0.1,
-      0.5,
-      0.01,
-      0.125
     ]
   },
   "models": {
-    "claude-opus-5-5": {
+    "gpt-5-mini": {
       "episodes": 5,
       "basis": "offline: oracle path at 3.5 chars/token; output {'low': 300, 'high': 1500} tokens per call; 'high' = 2.0x calls",
       "priced": true,
@@ -36,7 +30,7 @@
           "cache_write_tokens": 16126
         },
         "total_tokens": 114143,
-        "cost_usd": 0.315756
+        "cost_usd": 0.028415
       },
       "high": {
         "tokens": {
@@ -46,10 +40,10 @@
           "cache_write_tokens": 64504
         },
         "total_tokens": 517772,
-        "cost_usd": 2.487026
+        "cost_usd": 0.236062
       }
     },
-    "claude-sonnet-5-5": {
+    "gpt-6.2-sol": {
       "episodes": 5,
       "basis": "offline: oracle path at 3.5 chars/token; output {'low': 300, 'high': 1500} tokens per call; 'high' = 2.0x calls",
       "priced": true,
@@ -72,31 +66,6 @@
         },
         "total_tokens": 517772,
         "cost_usd": 1.243513
-      }
-    },
-    "claude-haiku-5-5": {
-      "episodes": 5,
-      "basis": "offline: oracle path at 3.5 chars/token; output {'low': 300, 'high': 1500} tokens per call; 'high' = 2.0x calls",
-      "priced": true,
-      "low": {
-        "tokens": {
-          "input_tokens": 0,
-          "output_tokens": 10885,
-          "cache_read_tokens": 87132,
-          "cache_write_tokens": 16126
-        },
-        "total_tokens": 114143,
-        "cost_usd": 0.00833
-      },
-      "high": {
-        "tokens": {
-          "input_tokens": 0,
-          "output_tokens": 104740,
-          "cache_read_tokens": 348528,
-          "cache_write_tokens": 64504
-        },
-        "total_tokens": 517772,
-        "cost_usd": 0.063918
       }
     }
   }
