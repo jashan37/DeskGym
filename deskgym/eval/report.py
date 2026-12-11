@@ -379,7 +379,7 @@ def markdown(report: dict[str, Any]) -> str:
             ],
         ),
         "",
-        "### Classifier vs hand labels",
+        "### Classifier vs labels",
         "",
         *_labels_section(report["labels"]),
         "",
@@ -479,11 +479,34 @@ def _labels_section(labels: dict[str, Any] | None) -> list[str]:
             "Not labelled yet. Run `uv run python -m deskgym.eval.failures label` to label "
             "30 failed episodes, then rebuild this report.",
         ]
+    who = sorted(labels["by_labeller"])
     lines = [
         f"Source: `reports/failure_labels.json` (`uv run python -m deskgym.eval.failures "
         f"label`). The classifier agrees with **{labels['agree']}/{labels['labelled']}** "
-        f"hand labels ({pct(labels['rate'])}).",
+        f"labels ({pct(labels['rate'])}).",
         "",
+    ]
+    lines += [f"**Labelled by:** {', '.join(who)} (stored per label).", ""]
+    if "claude" in who:
+        lines += [
+            "Labels from `claude` were given by the AI assistant that also wrote the "
+            "classifier, so it knew the rules: this agreement is a consistency check, not an "
+            "independent validation. For that, a person labels with `--labeller human`, and "
+            "the report shows each labeller apart.",
+            "",
+        ]
+    if len(who) > 1:
+        lines += [
+            table(
+                ["Labeller", "Labelled", "Agree", "Rate"],
+                [
+                    [w, x["labelled"], x["agree"], pct(x["rate"])]
+                    for w, x in labels["by_labeller"].items()
+                ],
+            ),
+            "",
+        ]
+    lines += [
         table(
             ["Episodes from", "Labelled", "Agree", "Rate"],
             [
@@ -498,7 +521,7 @@ def _labels_section(labels: dict[str, Any] | None) -> list[str]:
             "Disagreements:",
             "",
             table(
-                ["Agent", "Task", "Trial", "Hand label", "Classifier"],
+                ["Agent", "Task", "Trial", "Label", "Classifier"],
                 [
                     [d["agent"], d["task_id"], d["trial"], d["label"], d["classifier"]]
                     for d in labels["disagreements"]

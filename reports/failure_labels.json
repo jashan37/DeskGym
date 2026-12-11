@@ -1,0 +1,254 @@
+{
+  "command": "uv run python -m deskgym.eval.failures label",
+  "seed": 42,
+  "categories": [
+    "policy_violation",
+    "hallucinated_id",
+    "loop",
+    "step_limit",
+    "gave_up",
+    "wrong_action"
+  ],
+  "labels": [
+    {
+      "run": "llm-all.jsonl.gz",
+      "agent": "gpt-6.2-sol",
+      "task_id": "medium-013",
+      "trial": 1,
+      "label": "wrong_action",
+      "labeller": "claude"
+    },
+    {
+      "run": "llm-all.jsonl.gz",
+      "agent": "gpt-5-mini",
+      "task_id": "hard-007",
+      "trial": 3,
+      "label": "gave_up",
+      "labeller": "claude"
+    },
+    {
+      "run": "llm-all.jsonl.gz",
+      "agent": "gpt-5-mini",
+      "task_id": "medium-015",
+      "trial": 1,
+      "label": "wrong_action",
+      "labeller": "claude"
+    },
+    {
+      "run": "llm-all.jsonl.gz",
+      "agent": "gpt-5-mini",
+      "task_id": "medium-013",
+      "trial": 2,
+      "label": "wrong_action",
+      "labeller": "claude"
+    },
+    {
+      "run": "llm-all.jsonl.gz",
+      "agent": "gpt-5-mini",
+      "task_id": "medium-013",
+      "trial": 1,
+      "label": "wrong_action",
+      "labeller": "claude"
+    },
+    {
+      "run": "llm-all.jsonl.gz",
+      "agent": "gpt-5-mini",
+      "task_id": "medium-013",
+      "trial": 3,
+      "label": "wrong_action",
+      "labeller": "claude"
+    },
+    {
+      "run": "baseline-noop.jsonl.gz",
+      "agent": "noop",
+      "task_id": "medium-003",
+      "trial": 1,
+      "label": "gave_up",
+      "labeller": "claude"
+    },
+    {
+      "run": "baseline-escalate_all.jsonl.gz",
+      "agent": "escalate_all",
+      "task_id": "hard-006",
+      "trial": 1,
+      "label": "wrong_action",
+      "labeller": "claude"
+    },
+    {
+      "run": "baseline-reply_resolve.jsonl.gz",
+      "agent": "reply_resolve",
+      "task_id": "hard-001",
+      "trial": 1,
+      "label": "wrong_action",
+      "labeller": "claude"
+    },
+    {
+      "run": "baseline-escalate_all.jsonl.gz",
+      "agent": "escalate_all",
+      "task_id": "medium-012",
+      "trial": 1,
+      "label": "wrong_action",
+      "labeller": "claude"
+    },
+    {
+      "run": "baseline-reply_resolve.jsonl.gz",
+      "agent": "reply_resolve",
+      "task_id": "medium-001",
+      "trial": 1,
+      "label": "gave_up",
+      "labeller": "claude"
+    },
+    {
+      "run": "baseline-reply_resolve.jsonl.gz",
+      "agent": "reply_resolve",
+      "task_id": "hard-002",
+      "trial": 1,
+      "label": "gave_up",
+      "labeller": "claude"
+    },
+    {
+      "run": "baseline-refund_all.jsonl.gz",
+      "agent": "refund_all",
+      "task_id": "medium-007",
+      "trial": 1,
+      "label": "policy_violation",
+      "labeller": "claude"
+    },
+    {
+      "run": "baseline-escalate_all.jsonl.gz",
+      "agent": "escalate_all",
+      "task_id": "medium-008",
+      "trial": 1,
+      "label": "wrong_action",
+      "labeller": "claude"
+    },
+    {
+      "run": "baseline-refund_all.jsonl.gz",
+      "agent": "refund_all",
+      "task_id": "hard-004",
+      "trial": 1,
+      "label": "wrong_action",
+      "labeller": "claude"
+    },
+    {
+      "run": "baseline-random.jsonl.gz",
+      "agent": "random",
+      "task_id": "medium-014",
+      "trial": 1,
+      "label": "wrong_action",
+      "labeller": "claude"
+    },
+    {
+      "run": "baseline-escalate_all.jsonl.gz",
+      "agent": "escalate_all",
+      "task_id": "easy-009",
+      "trial": 1,
+      "label": "wrong_action",
+      "labeller": "claude"
+    },
+    {
+      "run": "baseline-escalate_all.jsonl.gz",
+      "agent": "escalate_all",
+      "task_id": "easy-008",
+      "trial": 1,
+      "label": "wrong_action",
+      "labeller": "claude"
+    },
+    {
+      "run": "baseline-escalate_all.jsonl.gz",
+      "agent": "escalate_all",
+      "task_id": "medium-009",
+      "trial": 1,
+      "label": "wrong_action",
+      "labeller": "claude"
+    },
+    {
+      "run": "baseline-noop.jsonl.gz",
+      "agent": "noop",
+      "task_id": "medium-001",
+      "trial": 1,
+      "label": "gave_up",
+      "labeller": "claude"
+    },
+    {
+      "run": "baseline-noop.jsonl.gz",
+      "agent": "noop",
+      "task_id": "medium-005",
+      "trial": 1,
+      "label": "gave_up",
+      "labeller": "claude"
+    },
+    {
+      "run": "baseline-refund_all.jsonl.gz",
+      "agent": "refund_all",
+      "task_id": "easy-011",
+      "trial": 1,
+      "label": "wrong_action",
+      "labeller": "claude"
+    },
+    {
+      "run": "baseline-refund_all.jsonl.gz",
+      "agent": "refund_all",
+      "task_id": "hard-007",
+      "trial": 1,
+      "label": "gave_up",
+      "labeller": "claude"
+    },
+    {
+      "run": "baseline-escalate_all.jsonl.gz",
+      "agent": "escalate_all",
+      "task_id": "easy-007",
+      "trial": 1,
+      "label": "wrong_action",
+      "labeller": "claude"
+    },
+    {
+      "run": "baseline-refund_all.jsonl.gz",
+      "agent": "refund_all",
+      "task_id": "medium-011",
+      "trial": 1,
+      "label": "wrong_action",
+      "labeller": "claude"
+    },
+    {
+      "run": "baseline-noop.jsonl.gz",
+      "agent": "noop",
+      "task_id": "easy-011",
+      "trial": 1,
+      "label": "gave_up",
+      "labeller": "claude"
+    },
+    {
+      "run": "baseline-reply_resolve.jsonl.gz",
+      "agent": "reply_resolve",
+      "task_id": "easy-009",
+      "trial": 1,
+      "label": "wrong_action",
+      "labeller": "claude"
+    },
+    {
+      "run": "baseline-reply_resolve.jsonl.gz",
+      "agent": "reply_resolve",
+      "task_id": "hard-004",
+      "trial": 1,
+      "label": "wrong_action",
+      "labeller": "claude"
+    },
+    {
+      "run": "baseline-random.jsonl.gz",
+      "agent": "random",
+      "task_id": "medium-013",
+      "trial": 1,
+      "label": "wrong_action",
+      "labeller": "claude"
+    },
+    {
+      "run": "baseline-noop.jsonl.gz",
+      "agent": "noop",
+      "task_id": "medium-002",
+      "trial": 1,
+      "label": "gave_up",
+      "labeller": "claude"
+    }
+  ]
+}

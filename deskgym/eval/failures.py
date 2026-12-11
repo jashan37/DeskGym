@@ -207,8 +207,13 @@ def label(
     runs_dir: Path = RUNS_DIR,
     ask: Callable[[str], str] = input,
     say: Callable[[str], None] = print,
+    labeller: str = "human",
 ) -> list[dict[str, Any]]:
-    """Ask for a label per sampled episode. Saves after each answer, so it can be resumed."""
+    """Ask for a label per sampled episode. Saves after each answer, so it can be resumed.
+
+    Each label records who gave it: the agreement only validates the classifier if the
+    labeller did not write it.
+    """
     tasks = load_tasks()
     labels = _read_labels(path)
     done = {(x["run"], x["agent"], x["task_id"], x["trial"]) for x in labels}
@@ -234,7 +239,14 @@ def label(
             continue
         run_, agent, task_id, trial = key(run, record)
         labels.append(
-            {"run": run_, "agent": agent, "task_id": task_id, "trial": trial, "label": answer}
+            {
+                "run": run_,
+                "agent": agent,
+                "task_id": task_id,
+                "trial": trial,
+                "label": answer,
+                "labeller": labeller,
+            }
         )
         _write_labels(path, labels, seed)
     say(f"{len(labels)} labels in {path}")
@@ -242,7 +254,7 @@ def label(
 
 
 def agreement(path: Path = LABELS, runs_dir: Path = RUNS_DIR) -> dict[str, Any] | None:
-    """How often the classifier gives the human's label, overall and per source."""
+    """How often the classifier gives the stored label, overall, per source and per labeller."""
     labels = _read_labels(path)
     if not labels:
         return None
@@ -266,6 +278,7 @@ def agreement(path: Path = LABELS, runs_dir: Path = RUNS_DIR) -> dict[str, Any] 
         "model": [r for r in rows if r["run"] in MODEL_RUNS],
         "baseline": [r for r in rows if r["run"] not in MODEL_RUNS],
     }
+    labellers = sorted({r.get("labeller", "human") for r in rows})
     confusion: dict[str, dict[str, int]] = {}
     for r in rows:
         cell = confusion.setdefault(r["label"], {})
@@ -273,7 +286,10 @@ def agreement(path: Path = LABELS, runs_dir: Path = RUNS_DIR) -> dict[str, Any] 
     return {
         **rate(rows),
         "by_source": {name: rate(sub) for name, sub in by_source.items() if sub},
-        "confusion_human_by_classifier": confusion,
+        "by_labeller": {
+            who: rate([r for r in rows if r.get("labeller", "human") == who]) for who in labellers
+        },
+        "confusion_label_by_classifier": confusion,
         "disagreements": [r for r in rows if r["label"] != r["classifier"]],
         "now_passing": now_passing,
     }
@@ -285,10 +301,11 @@ def main(argv: list[str] | None = None) -> None:
     lab = sub.add_parser("label", help="label failed episodes by hand")
     lab.add_argument("--n", type=int, default=30)
     lab.add_argument("--seed", type=int, default=config.SEED)
-    sub.add_parser("agreement", help="compare the classifier with the hand labels")
+    lab.add_argument("--labeller", default="human", help="who is labelling (stored per label)")
+    sub.add_parser("agreement", help="compare the classifier with the labels")
     args = p.parse_args(argv)
     if args.command == "label":
-        label(args.n, args.seed)
+        label(args.n, args.seed, labeller=args.labeller)
     else:
         result = agreement()
         print(json.dumps(result, indent=2) if result else f"no labels yet in {LABELS}")

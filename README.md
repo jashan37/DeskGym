@@ -5,8 +5,8 @@ e-commerce back office. Each episode runs against its own copy of a Postgres dat
 Graders score the agent by inspecting the final database state, not the chat transcript.
 
 > **Status:** Phase 7 (metrics, failure analysis, report). Results are in
-> [`reports/results.md`](reports/results.md); the hand-label check of the failure
-> classifier is still to come.
+> [`reports/results.md`](reports/results.md). The 30 failure labels that check the
+> classifier were given by Claude, not by a person; see the report for what that means.
 
 ## Requirements
 
@@ -33,8 +33,8 @@ Graders score the agent by inspecting the final database state, not the chat tra
 | Estimate an LLM run's tokens and cost (no API calls), writing `reports/cost_estimate_<run>.json` | `uv run --env-file .env python -m deskgym.eval.run_eval --provider openai_responses --models gpt-5-mini,gpt-6.2-sol --tasks all --trials 3` |
 | Run it (paid, resumable, stops at the spend cap) | `uv run --env-file .env python -m deskgym.eval.run_eval --provider openai_responses --models gpt-5-mini,gpt-6.2-sol --tasks all --trials 3 --concurrency 2 --max-cost-usd 6 --yes` |
 | Build `reports/results.md`, `reports/metrics.json` and `reports/figures/` from `reports/` | `uv run python -m deskgym.eval.report` |
-| Hand-label failed episodes, writing `reports/failure_labels.json` (resumable) | `uv run python -m deskgym.eval.failures label` |
-| Compare the failure classifier with the hand labels | `uv run python -m deskgym.eval.failures agreement` |
+| Label failed episodes by hand, writing `reports/failure_labels.json` (resumable; `--labeller` names who labels) | `uv run python -m deskgym.eval.failures label --labeller human` |
+| Compare the failure classifier with the labels | `uv run python -m deskgym.eval.failures agreement` |
 | Run the tests (Postgres must be up) | `uv run pytest` |
 | Lint and check formatting | `uv run ruff check . && uv run ruff format --check .` |
 | Auto-format | `uv run ruff format .` |

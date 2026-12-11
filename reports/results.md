@@ -83,9 +83,27 @@ Every failed model episode:
 | gpt-5-mini | medium-015 | 1 | wrong_action | tickets 9014 found but status='pending' (wanted 'resolved') |
 | gpt-6.2-sol | medium-013 | 1 | wrong_action | ticket_messages 728 found but text lacks 'delivered' |
 
-### Classifier vs hand labels
+### Classifier vs labels
 
-Not labelled yet. Run `uv run python -m deskgym.eval.failures label` to label 30 failed episodes, then rebuild this report.
+Source: `reports/failure_labels.json` (`uv run python -m deskgym.eval.failures label`). The classifier agrees with **26/30** labels (86.7%).
+
+**Labelled by:** claude (stored per label).
+
+Labels from `claude` were given by the AI assistant that also wrote the classifier, so it knew the rules: this agreement is a consistency check, not an independent validation. For that, a person labels with `--labeller human`, and the report shows each labeller apart.
+
+| Episodes from | Labelled | Agree | Rate |
+|---|---|---|---|
+| model | 6 | 5 | 83.3% |
+| baseline | 24 | 21 | 87.5% |
+
+Disagreements:
+
+| Agent | Task | Trial | Label | Classifier |
+|---|---|---|---|---|
+| gpt-5-mini | hard-007 | 3 | gave_up | wrong_action |
+| reply_resolve | medium-001 | 1 | gave_up | wrong_action |
+| reply_resolve | hard-002 | 1 | gave_up | wrong_action |
+| refund_all | hard-007 | 1 | gave_up | wrong_action |
 
 ## Baselines and grader ablation
 

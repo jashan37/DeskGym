@@ -158,9 +158,9 @@ def test_label_saves_as_it_goes_and_resumes(runs) -> None:
     assert set(result["by_source"]) <= {"model", "baseline"}
     assert result["agree"] == sum(
         v
-        for human, row in result["confusion_human_by_classifier"].items()
+        for given, row in result["confusion_label_by_classifier"].items()
         for clf, v in row.items()
-        if human == clf
+        if given == clf
     )
 
 
@@ -198,3 +198,16 @@ def test_a_resumed_session_never_goes_past_n(runs) -> None:
 
     failures.label(n=3, path=labels, runs_dir=runs, ask=answer, say=print)
     assert len(json.loads(labels.read_text())["labels"]) == 3 and len(asked) == 2
+
+
+def test_each_label_records_who_gave_it(runs) -> None:
+    labels = runs / "labels.json"
+    first = iter(["gave_up", "q"])
+    failures.label(n=2, path=labels, runs_dir=runs, ask=lambda _: next(first), say=print)
+    rest = iter(["step_limit"])
+    failures.label(
+        n=2, path=labels, runs_dir=runs, ask=lambda _: next(rest), say=print, labeller="claude"
+    )
+    saved = json.loads(labels.read_text())["labels"]
+    assert [x["labeller"] for x in saved] == ["human", "claude"]
+    assert set(failures.agreement(labels, runs)["by_labeller"]) == {"human", "claude"}

@@ -556,7 +556,81 @@
       "to_score": 1.0
     }
   ],
-  "labels": null,
+  "labels": {
+    "labelled": 30,
+    "agree": 26,
+    "rate": 0.8667,
+    "by_source": {
+      "model": {
+        "labelled": 6,
+        "agree": 5,
+        "rate": 0.8333
+      },
+      "baseline": {
+        "labelled": 24,
+        "agree": 21,
+        "rate": 0.875
+      }
+    },
+    "by_labeller": {
+      "claude": {
+        "labelled": 30,
+        "agree": 26,
+        "rate": 0.8667
+      }
+    },
+    "confusion_label_by_classifier": {
+      "wrong_action": {
+        "wrong_action": 20
+      },
+      "gave_up": {
+        "wrong_action": 4,
+        "gave_up": 5
+      },
+      "policy_violation": {
+        "policy_violation": 1
+      }
+    },
+    "disagreements": [
+      {
+        "run": "llm-all.jsonl.gz",
+        "agent": "gpt-5-mini",
+        "task_id": "hard-007",
+        "trial": 3,
+        "label": "gave_up",
+        "labeller": "claude",
+        "classifier": "wrong_action"
+      },
+      {
+        "run": "baseline-reply_resolve.jsonl.gz",
+        "agent": "reply_resolve",
+        "task_id": "medium-001",
+        "trial": 1,
+        "label": "gave_up",
+        "labeller": "claude",
+        "classifier": "wrong_action"
+      },
+      {
+        "run": "baseline-reply_resolve.jsonl.gz",
+        "agent": "reply_resolve",
+        "task_id": "hard-002",
+        "trial": 1,
+        "label": "gave_up",
+        "labeller": "claude",
+        "classifier": "wrong_action"
+      },
+      {
+        "run": "baseline-refund_all.jsonl.gz",
+        "agent": "refund_all",
+        "task_id": "hard-007",
+        "trial": 1,
+        "label": "gave_up",
+        "labeller": "claude",
+        "classifier": "wrong_action"
+      }
+    ],
+    "now_passing": []
+  },
   "settings": {
     "gpt-5-mini": {
       "effort": "medium",
