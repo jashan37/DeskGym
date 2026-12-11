@@ -224,6 +224,117 @@ def chart_reset(bench: dict[str, Any]) -> Path:
     return _save(fig, "reset_time.png")
 
 
+# Sequential shades of the first series colour: share of trials passed, none to all.
+PASS_SHADES = ["#ececec", "#c6dcf6", "#7cb0ee", "#257de0"]
+ABLATION_LABELS = {
+    "full": "Full grader",
+    "no_reply_text": "No reply-text checks",
+    "no_forbid": "No forbid checks",
+    "no_soft_rules": "No soft-rule checks",
+    "no_collateral": "No collateral penalty",
+    "diff_only": "Diff only (all four off)",
+}
+
+
+def chart_task_grid(agents: dict[str, list[dict[str, Any]]]) -> Path:
+    """One cell per (agent, task): how many of its trials passed. Traps are marked."""
+    tasks = load_tasks()
+    order = [
+        t for tier in TIERS for t in sorted(tasks.values(), key=lambda t: t.id) if t.tier == tier
+    ]
+    xs, x = {}, 0.0
+    for i, task in enumerate(order):
+        if i and task.tier != order[i - 1].tier:
+            x += 0.8  # gap between tiers
+        xs[task.id] = x
+        x += 1
+    names = list(agents)
+    fig, ax = _axes(10, 0.34 * len(names) + 1.9)
+    for spine in ax.spines.values():
+        spine.set_visible(False)
+    ax.tick_params(length=0)
+    rows = {}
+    for row, name in enumerate(names):
+        y = -row - (0.5 if row >= 2 else 0) - (0.5 if name == "oracle" else 0)
+        rows[name] = y
+        for task in order:
+            runs = [r for r in agents[name] if r["task_id"] == task.id]
+            passed = sum(r["passed"] for r in runs)
+            shade = round(passed / len(runs) * (len(PASS_SHADES) - 1))
+            ax.add_patch(
+                plt.Rectangle((xs[task.id], y - 0.42), 0.84, 0.84, color=PASS_SHADES[shade], lw=0)
+            )
+        rate = sum(r["passed"] for r in agents[name]) / len(agents[name])
+        ax.text(x + 0.5, y, f"{rate * 100:.1f}%", va="center", fontsize=9, color=INK)
+    top = max(rows.values()) + 0.42
+    for task in order:
+        if task.trap:
+            ax.plot(xs[task.id] + 0.42, top + 0.45, marker="v", ms=4, color=INK_2, lw=0)
+    for tier in TIERS:
+        cols = [xs[t.id] for t in order if t.tier == tier]
+        ax.text(
+            (cols[0] + cols[-1] + 0.84) / 2,
+            top + 1.2,
+            f"{tier.capitalize()} ({len(cols)} tasks)",
+            ha="center",
+            fontsize=9,
+            color=INK,
+        )
+    ax.set_yticks(list(rows.values()), names, color=INK)
+    ax.set_xticks([])
+    ax.set_xlim(-0.3, x + 4)
+    ax.set_ylim(min(rows.values()) - 0.8, top + 1.9)
+    ax.text(x + 0.5, top + 0.45, "passed", fontsize=8, color=INK_2, va="center")
+    ax.set_title(
+        "Every task, every agent (models: 3 trials per task; scripted agents: 1)",
+        loc="left",
+        color=INK,
+        fontsize=11,
+    )
+    handles = [plt.Rectangle((0, 0), 1, 1, color=c) for c in PASS_SHADES]
+    labels = ["no trial passed", "1 of 3", "2 of 3", "every trial passed"]
+    handles.append(plt.Line2D([], [], marker="v", ms=5, color=INK_2, lw=0))
+    labels.append("trap: the obvious action is wrong")
+    ax.legend(
+        handles,
+        labels,
+        frameon=False,
+        fontsize=8,
+        labelcolor=INK,
+        ncols=5,
+        loc="upper center",
+        bbox_to_anchor=(0.47, 0.0),
+        handlelength=1.2,
+    )
+    return _save(fig, "task_grid.png")
+
+
+def chart_ablation(ablation: dict[str, Any], total: int) -> Path:
+    agents = ["reply_resolve", "refund_all"]
+    variants = list(ablation["variants"])
+    fig, ax = _axes(7.2, 3.3)
+    height = 0.36
+    for i, name in enumerate(agents):
+        for row, variant in enumerate(variants):
+            y = -row + (0.5 - i) * (height + 0.04)
+            n = ablation["agents"][name]["variants"][variant]["passed"]
+            ax.barh(y, n, height, color=SERIES[i], label=name if row == 0 else None, zorder=2)
+            ax.text(n + 0.4, y, str(n), va="center", fontsize=8, color=INK)
+    ax.set_yticks([-r for r in range(len(variants))], [ABLATION_LABELS[v] for v in variants])
+    ax.tick_params(axis="y", colors=INK, length=0)
+    ax.set_xlim(0, total)
+    ax.xaxis.grid(True, color=GRID, linewidth=0.8, zorder=0)
+    ax.set_xlabel(f"tasks passed (of {total})", color=INK_2, fontsize=9)
+    ax.set_title(
+        "Grader ablation: switch layers off and the shortcuts start passing",
+        loc="left",
+        color=INK,
+        fontsize=11,
+    )
+    ax.legend(frameon=False, fontsize=9, labelcolor=INK, loc="lower right")
+    return _save(fig, "ablation.png")
+
+
 # --- markdown ----------------------------------------------------------------------------
 def pct(x: float) -> str:
     return f"{x * 100:.1f}%"
@@ -314,6 +425,10 @@ def markdown(report: dict[str, Any]) -> str:
         "prices in `deskgym/agents/llm.py`. LLM seconds include waits for Azure's rate "
         "limits, so they measure this setup, not only the model.",
         *_regraded_note(report["regraded"]),
+        "",
+        "## Every task",
+        "",
+        "![Every task, every agent](figures/task_grid.png)",
         "",
         "## Pass rate by tier",
         "",
@@ -407,6 +522,8 @@ def markdown(report: dict[str, Any]) -> str:
         "one grader layer and re-grades the same episodes; cells are tasks passed out of "
         f"{tasks['tasks']}. Re-grading matches the live scores: "
         f"**{ablation['regrade_matches_live_scores']}**.",
+        "",
+        "![Grader ablation](figures/ablation.png)",
         "",
         table(
             ["Agent", *ablation["variants"]],
@@ -565,11 +682,14 @@ def _regraded_note(regraded: list[dict[str, Any]]) -> list[str]:
 
 
 def main() -> None:
-    report = build(load_agents())
+    agents = load_agents()
+    report = build(agents)
     (REPORTS / "metrics.json").write_text(json.dumps(report, indent=2) + "\n")
     charts = [
+        chart_task_grid(agents),
         chart_tiers(report),
         chart_failures(report),
+        chart_ablation(_json("ablation.json"), _json("task_stats.json")["tasks"]),
         chart_reset(_json("bench_reset.json")),
     ]
     (REPORTS / "results.md").write_text(markdown(report))

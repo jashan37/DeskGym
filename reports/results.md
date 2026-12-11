@@ -16,6 +16,10 @@ Source: `reports/runs/llm-all.jsonl.gz` (`uv run --env-file .env python -m deskg
 - Tokens count input, output (reasoning included) and cached input. Cost uses the prices in `deskgym/agents/llm.py`. LLM seconds include waits for Azure's rate limits, so they measure this setup, not only the model.
 - **Grader fix.** 2 episodes were re-graded from their logged diffs (`uv run python scripts/regrade.py`) after the reply check was fixed to treat dash look-alikes such as the non-breaking hyphen in "30‑day" as hyphens: gpt-5-mini hard-002 trial 3 (0.6667 → 1.0), gpt-5-mini medium-009 trial 3 (0.5 → 1.0). The table above uses the corrected grades; each record keeps its first grade under `regraded`.
 
+## Every task
+
+![Every task, every agent](figures/task_grid.png)
+
 ## Pass rate by tier
 
 ![Pass rate by tier](figures/pass_rate_by_tier.png)
@@ -119,6 +123,8 @@ Source: `reports/baselines.json` (`uv run python scripts/run_baselines.py`). Tar
 | oracle | 40/40 | 1.000 |
 
 Source: `reports/ablation.json` (`uv run python scripts/ablation.py`). Each column switches off one grader layer and re-grades the same episodes; cells are tasks passed out of 40. Re-grading matches the live scores: **True**.
+
+![Grader ablation](figures/ablation.png)
 
 | Agent | full | no_reply_text | no_forbid | no_soft_rules | no_collateral | diff_only |
 |---|---|---|---|---|---|---|
