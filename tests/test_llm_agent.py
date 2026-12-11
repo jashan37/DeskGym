@@ -200,9 +200,13 @@ def test_spend_cap_stops_new_episodes(manager, tmp_path, monkeypatch) -> None:
     assert len(run_eval.read_log(tmp_path / "cap.jsonl")) == 1
 
 
-def test_a_resumed_run_keeps_the_approved_estimate(manager, tmp_path, monkeypatch) -> None:
+def test_a_resumed_run_keeps_the_approved_estimate(seed42_db, tmp_path, monkeypatch) -> None:
     monkeypatch.setattr(run_eval, "RUNS_DIR", tmp_path)
     monkeypatch.setattr(config, "REPORTS_DIR", tmp_path)
+    # main() clones the real template by default, which a fresh CI database lacks.
+    monkeypatch.setattr(
+        run_eval, "EpisodeManager", lambda tasks: EpisodeManager(tasks, template_db=seed42_db)
+    )
     args = ["--provider", "openai_responses", "--models", "m", "--tasks", "pilot", "--run-id", "r"]
     estimate_file = tmp_path / "cost_estimate_r.json"
 
